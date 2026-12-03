@@ -40,7 +40,7 @@ export function DataPolicyPage() {
         </div>
       </header>
 
-      {/* ── Main Content Container ─────────────────────────────────── */}
+      {/* ── Main Content Container ─────────────────────────────────── Prueba*/}
       <main className="flex-1 max-w-4xl mx-auto px-5 md:px-8 py-10 md:py-14 w-full">
         {/* Document Header Card */}
         <div className="bg-white rounded-2xl border border-sand-300/60 shadow-sm p-6 md:p-10 mb-8">
