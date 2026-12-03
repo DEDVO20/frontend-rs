@@ -6,21 +6,18 @@ import { cn } from '@/lib/utils'
  * en el SVG (no se pueden recolorear por CSS): `navy` (para fondos claros) y
  * `white` (para fondos oscuros como el sidebar o el modo oscuro).
  *
- * Archivos en: src/assets/finto/icons/{sidebar,tabs,misc}/<name>.<variant>.svg
+ * Archivos en: src/assets/finto/icons/{sidebar,tabs,misc}/<nombre>-<color>.svg
  */
 
-const modules = import.meta.glob('../../assets/finto/icons/*/*.svg', {
+const modules = import.meta.glob('../../assets/finto/icons/{sidebar,tabs,misc}/*.svg', {
   eager: true,
   query: '?url&no-inline',
   import: 'default',
 }) as Record<string, string>
 
-// Índice: "<name>.<variant>" -> url
 const REGISTRY: Record<string, string> = {}
 for (const [path, url] of Object.entries(modules)) {
-  const file = path.split('/').pop()! // p.ej. "dashboard.navy.svg"
-  const key = file.replace(/\.svg$/, '') // "dashboard.navy"
-  REGISTRY[key] = url
+  REGISTRY[path.split('/').pop()!] = url
 }
 
 export type FintoIconName =
@@ -32,6 +29,33 @@ export type FintoIconName =
   | 'check' | 'check-circle' | 'info' | 'clock' | 'folders' | 'download' | 'shield'
   | 'coin' | 'hand-coin' | 'wallet' | 'briefcase' | 'people' | 'support' | 'building'
   | 'doc-money' | 'gear-idea' | 'bank-gear' | 'security-lock' | 'devices' | 'analytics' | 'globe'
+
+const FILE_NAMES: Readonly<Partial<Record<FintoIconName, string>>> = {
+  'analytics': 'analitica',
+  'bank-gear': 'banco-engranaje',
+  'briefcase': 'maletin',
+  'building': 'edificio',
+  'check': 'marca-de-verificacion',
+  'check-circle': 'circulo-con-verificacion',
+  'clock': 'reloj',
+  'coin': 'moneda',
+  'dashboard': 'panel-de-control',
+  'devices': 'dispositivos',
+  'doc-money': 'documento-con-moneda',
+  'download': 'descargar-documento',
+  'folders': 'carpetas',
+  'gear-idea': 'engranaje-con-bombilla',
+  'globe': 'globo-terraqueo',
+  'hand-coin': 'mano-con-moneda',
+  'info': 'informacion',
+  'people': 'equipo',
+  'security-lock': 'escudo-con-candado',
+  'shield': 'escudo',
+  'support': 'soporte',
+  'wallet': 'billetera',
+}
+
+const FILE_COLORS = { navy: 'azul-marino', white: 'blanco' } as const
 
 type Variant = 'navy' | 'white' | 'auto'
 
@@ -48,7 +72,9 @@ interface Props {
 export function FintoIcon({ name, variant = 'auto', className, size = 24, alt = '' }: Props) {
   const theme = useThemeStore((s) => s.theme)
   const resolved = variant === 'auto' ? (theme === 'dark' ? 'white' : 'navy') : variant
-  const url = REGISTRY[`${name}.${resolved}`] ?? REGISTRY[`${name}.navy`] ?? REGISTRY[`${name}.white`]
+  const fileName = FILE_NAMES[name] ?? name
+  const url = REGISTRY[`${fileName}-${FILE_COLORS[resolved]}.svg`]
+    ?? REGISTRY[`${fileName}-azul-marino.svg`] ?? REGISTRY[`${fileName}-blanco.svg`]
 
   if (!url) {
     if (import.meta.env.DEV) console.warn(`[FintoIcon] icono no encontrado: ${name}.${resolved}`)

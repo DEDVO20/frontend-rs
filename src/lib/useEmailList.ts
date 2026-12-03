@@ -34,7 +34,14 @@ export function useEmailList(initial: string[] = [], max = 10) {
     setList(list.filter(e => e !== email))
   }
 
-  return { list, input, error, setInput, commit, remove }
+  /** Reemplaza la lista (al cargar datos guardados) y limpia lo escrito */
+  function reset(next: string[]) {
+    setList(next)
+    setInputText('')
+    setError('')
+  }
+
+  return { list, input, error, setInput, commit, remove, reset }
 }
 
 export type EmailListState = ReturnType<typeof useEmailList>

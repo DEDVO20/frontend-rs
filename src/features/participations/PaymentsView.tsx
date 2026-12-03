@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '@/lib/api'
+import { csvText, csvNumber, downloadCsv } from '@/lib/csv'
 
 import { Button } from '@/components/ui/Button'
 import { PageLoader } from '@/components/ui/Spinner'
@@ -80,28 +81,22 @@ export function PaymentsView({
   const exportCsv = () => {
     if (!items.length) return
     const headers = ['Tipo', 'Comprobante', 'Factura_Ref', 'Tipo_Entidad', 'NIT', 'Nombre', 'Periodo', 'Fecha_Documento', 'Valor_Total', 'Aplicado', 'Saldo_Pendiente', 'Nota']
+    // Texto que viene de Siigo/usuarios: neutralizado contra f\u00F3rmulas; montos como n\u00FAmeros
     const rows = items.map(r => [
-      r.doc_type,
-      `"${(r.comprobante || '').replace(/"/g, '""')}"`,
-      `"${(r.fv_ref || '').replace(/"/g, '""')}"`,
-      isClientSide(r.doc_type) ? 'Cliente' : 'Tercero',
-      `"${(r.tercero_nit || '').replace(/"/g, '""')}"`,
-      `"${(r.tercero_name || '').replace(/"/g, '""')}"`,
-      r.period || '',
-      r.doc_date || '',
-      r.amount ?? 0,
-      r.applied ?? 0,
-      r.saldo ?? 0,
-      `"${(r.note || '').replace(/"/g, '""')}"`,
+      csvText(r.doc_type),
+      csvText(r.comprobante),
+      csvText(r.fv_ref),
+      csvText(isClientSide(r.doc_type) ? 'Cliente' : 'Tercero'),
+      csvText(r.tercero_nit),
+      csvText(r.tercero_name),
+      csvText(r.period),
+      csvText(r.doc_date),
+      csvNumber(r.amount),
+      csvNumber(r.applied),
+      csvNumber(r.saldo),
+      csvText(r.note),
     ])
-    const csvContent = 'data:text/csv;charset=utf-8,\uFEFF' + [headers.join(';'), ...rows.map(e => e.join(';'))].join('\n')
-    const encodedUri = encodeURI(csvContent)
-    const link = document.createElement('a')
-    link.setAttribute('href', encodedUri)
-    link.setAttribute('download', `saldos_no_cruzados_${period || 'todos'}_${new Date().toISOString().slice(0, 10)}.csv`)
-    document.body.appendChild(link)
-    link.click()
-    document.body.removeChild(link)
+    downloadCsv(`saldos_no_cruzados_${period || 'todos'}_${new Date().toISOString().slice(0, 10)}.csv`, headers, rows)
   }
 
   // Componente de grupo histórico aplicado

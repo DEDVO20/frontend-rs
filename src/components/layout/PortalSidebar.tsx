@@ -41,6 +41,7 @@ const GROUPS: Group[] = [
 const MODULE_ITEMS: Item[] = [
   { to: '/app/accounting',     label: 'Contabilidad',   icon: 'doc-money', module: 'accounting' },
   { to: '/app/participations', label: 'Participaciones', icon: 'briefcase', module: 'participations' },
+  { to: '/app/google-ads',     label: 'Google Ads',     icon: 'analytics', module: 'google_ads' },
 ]
 
 const SYSTEM: Group = {

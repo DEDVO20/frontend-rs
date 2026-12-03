@@ -22,3 +22,25 @@ export function formatRelativeTime(date: string | Date) {
   if (hours < 24) return `hace ${hours}h`
   return formatDate(date)
 }
+
+/**
+ * Quita de la barra de direcciones el query string y el hash (tokens de un solo
+ * uso de invitación / recuperación) sin recargar ni navegar. Así no quedan en el
+ * historial, en marcadores ni en capturas de pantalla.
+ */
+export function stripUrlSecrets() {
+  if (window.location.search || window.location.hash) {
+    window.history.replaceState(window.history.state, '', window.location.pathname)
+  }
+}
+
+/** Devuelve la URL solo si es http(s); si no, undefined (no se renderiza el enlace). */
+export function safeHttpUrl(value: string | null | undefined): string | undefined {
+  if (!value) return undefined
+  try {
+    const url = new URL(value)  // solo URLs absolutas
+    return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : undefined
+  } catch {
+    return undefined
+  }
+}

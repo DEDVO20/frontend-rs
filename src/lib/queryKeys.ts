@@ -14,6 +14,8 @@ export const queryKeys = {
   hubspotConnection: ['hubspot-connection'],
   hubspotDeals: ['hubspot-deals'],
   hubspotReport: ['hubspot-report'],
+  googleAds: ['google-ads'],
+  googleAdsConnections: ['google-ads', 'connections'],
 } as const
 
 export const syncQueryKeys = {

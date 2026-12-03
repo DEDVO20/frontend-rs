@@ -23,12 +23,6 @@ const COOKIES: Item[] = [
 
 const LOCAL_STORAGE: Item[] = [
   {
-    name: 'rs-auth',
-    type: 'Almacenamiento local · necesario',
-    purpose: 'Guarda datos básicos del perfil (nombre, correo, rol) para mostrar el portal. No contiene contraseñas ni tokens.',
-    duration: 'Hasta cerrar sesión',
-  },
-  {
     name: 'finto-theme',
     type: 'Almacenamiento local · funcional',
     purpose: 'Recuerda si prefieres el tema claro u oscuro.',

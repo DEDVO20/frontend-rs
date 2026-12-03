@@ -4,11 +4,15 @@ import axios, { isAxiosError } from 'axios'
 const BASE = import.meta.env.VITE_API_URL || ''
 import { Button } from '@/components/ui/Button'
 import { CheckCircle2, AlertCircle, Eye, EyeOff, Lock } from 'lucide-react'
+import { stripUrlSecrets } from '@/lib/utils'
 
 export function AcceptInvitationPage() {
   const [params] = useSearchParams()
   const nav = useNavigate()
-  const token = params.get('token') ?? ''
+  // El token se lee una vez y se quita de la barra de direcciones (historial,
+  // capturas de pantalla, enlaces copiados). Queda solo en memoria.
+  const [token] = useState(() => params.get('token') ?? '')
+  useEffect(() => { stripUrlSecrets() }, [])
 
   const [status, setStatus] = useState<'loading' | 'valid' | 'invalid' | 'success' | 'error'>('loading')
   const [invite, setInvite] = useState<{
@@ -22,7 +26,7 @@ export function AcceptInvitationPage() {
 
   useEffect(() => {
     if (!token) { setStatus('invalid'); return }
-    axios.get(`${BASE}/auth/invitations/verify?token=${token}`)
+    axios.get(`${BASE}/auth/invitations/verify`, { params: { token } })
       .then(({ data }) => {
         if (data.valid) {
           setInvite({

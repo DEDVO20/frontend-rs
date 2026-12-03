@@ -4,37 +4,33 @@ import axios, { isAxiosError } from 'axios'
 const BASE = import.meta.env.VITE_API_URL || ''
 import { Button } from '@/components/ui/Button'
 import { CheckCircle2, AlertCircle, Lock, Eye, EyeOff } from 'lucide-react'
+import { stripUrlSecrets } from '@/lib/utils'
+
+/** Token de recuperación: ?token= (flujo propio) o #access_token=…&type=recovery (Supabase, heredado). */
+function readRecoveryToken(): string {
+  const query = new URLSearchParams(window.location.search)
+  const qToken = query.get('token') ?? query.get('access_token')
+  if (qToken) return qToken
+  const hash = new URLSearchParams(window.location.hash.substring(1))
+  const hToken = hash.get('access_token')
+  return hToken && hash.get('type') === 'recovery' ? hToken : ''
+}
 
 export function ResetPasswordPage() {
   const nav = useNavigate()
-  const [status, setStatus] = useState<'form' | 'success' | 'error' | 'invalid'>('form')
+  // El token se lee UNA vez al montar (inicializador de estado, antes de cualquier
+  // efecto) y luego se quita de la URL; leerlo en un efecto fallaba con StrictMode,
+  // que repite el efecto cuando la URL ya está limpia.
+  const [accessToken] = useState(readRecoveryToken)
+  const [status, setStatus] = useState<'form' | 'success' | 'error' | 'invalid'>(() => accessToken ? 'form' : 'invalid')
   const [password, setPassword] = useState('')
   const [confirmPw, setConfirmPw] = useState('')
   const [showPw, setShowPw] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [errorMsg, setErrorMsg] = useState('')
-  const [accessToken, setAccessToken] = useState('')
 
-  useEffect(() => {
-    // Supabase puts tokens in the URL hash: #access_token=xxx&type=recovery
-    const hash = window.location.hash.substring(1)
-    const params = new URLSearchParams(hash)
-    const token = params.get('access_token')
-    const type = params.get('type')
-
-    // Check query param ?token=xxx (Zavu flow)
-    const query = new URLSearchParams(window.location.search)
-    const qToken = query.get('token') ?? query.get('access_token')
-
-    if (qToken) {
-      setAccessToken(qToken)
-    } else if (token && type === 'recovery') {
-      // Supabase hash fragment flow (legacy)
-      setAccessToken(token)
-    } else {
-      setStatus('invalid')
-    }
-  }, [])
+  // El token queda solo en memoria: se quita de la barra de direcciones
+  useEffect(() => { stripUrlSecrets() }, [])
 
   const pwValid = password.length >= 8
   const pwMatch = password === confirmPw

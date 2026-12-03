@@ -6,7 +6,7 @@ import { useAuthStore } from '@/stores/authStore'
 import {
   LayoutDashboard, Building2, UserCheck, ClipboardList,
   FileText, MessageSquareMore, Landmark, Repeat,
-  Users, Settings, Globe, LogOut, X, Calculator, Handshake, ShieldCheck, Percent, Contact, BookOpen, Users2, LineChart, Briefcase,
+  Users, Settings, Globe, LogOut, X, Calculator, Handshake, ShieldCheck, Percent, Contact, BookOpen, Users2, LineChart, Briefcase, Megaphone,
 } from 'lucide-react'
 
 type NavItem = {
@@ -43,6 +43,7 @@ const SECTIONS: { title: string; items: NavItem[] }[] = [
       { to: '/app/participations', label: 'Participaciones', icon: Handshake, module: 'participations' },
       { to: '/app/siigo', label: 'Consultas Siigo', icon: FileText },
       { to: '/app/siigo-graficas', label: 'Gráficas Siigo', icon: LineChart },
+      { to: '/app/google-ads', label: 'Google Ads', icon: Megaphone, module: 'google_ads' },
       { to: '/app/third-parties', label: 'Terceros', icon: Contact, module: 'participations' },
       { to: '/app/tax-profiles', label: 'Perfiles tributarios', icon: Percent, module: 'participations' },    ],
   },

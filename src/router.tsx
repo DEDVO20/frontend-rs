@@ -1,10 +1,10 @@
 /* eslint-disable react-refresh/only-export-components -- The router instance owns its route components. */
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { createBrowserRouter, Navigate, Outlet } from 'react-router-dom'
 import { ErrorScreen } from '@/components/ErrorScreen'
 import { PageLoader } from '@/components/ui/Spinner'
 import { SIIGO_INTERNAL_ROLES } from '@/pages/siigo/siigoBooks'
-import { useAuthStore } from '@/stores/authStore'
+import { useAuthStore, canAccess, type AccessRule } from '@/stores/authStore'
 
 const AppLayout = lazy(() => import('@/components/layout/AppLayout').then(module => ({ default: module.AppLayout })))
 const PortalLayout = lazy(() => import('@/components/layout/PortalLayout').then(module => ({ default: module.PortalLayout })))
@@ -38,6 +38,7 @@ const SiigoLayout = lazy(() => import('@/pages/siigo/SiigoLayout').then(module =
 const SiigoTrialBalancePage = lazy(() => import('@/pages/siigo/SiigoTrialBalancePage').then(module => ({ default: module.SiigoTrialBalancePage })))
 const SiigoChartsPage = lazy(() => import('@/pages/siigo/SiigoChartsPage').then(module => ({ default: module.SiigoChartsPage })))
 const SiigoReceivablesPage = lazy(() => import('@/pages/siigo/SiigoReceivablesPage').then(module => ({ default: module.SiigoReceivablesPage })))
+const GoogleAdsPage = lazy(() => import('@/pages/google-ads/GoogleAdsPage').then(module => ({ default: module.GoogleAdsPage })))
 const HubspotDealsPage = lazy(() => import('@/pages/siigo/HubspotDealsPage').then(module => ({ default: module.HubspotDealsPage })))
 const TaxProfilesPage = lazy(() => import('@/pages/tax/TaxProfilesPage').then(module => ({ default: module.TaxProfilesPage })))
 const ThirdPartiesPage = lazy(() => import('@/pages/tax/ThirdPartiesPage').then(module => ({ default: module.ThirdPartiesPage })))
@@ -57,10 +58,28 @@ function LoadingOutlet() {
 const INTERNAL_ROLES = ['admin', 'rs_admin', 'rs_staff']
 
 function RequireAuth({ children }: { children: React.ReactNode }) {
+  const status = useAuthStore(s => s.status)
   const isAuthenticated = useAuthStore(s => !!s.user)
+  const hydrate = useAuthStore(s => s.hydrate)
+  // La sesión se confirma con el backend (/auth/me) al entrar: nada en el navegador
+  // decide si hay sesión ni qué rol tiene.
+  useEffect(() => { if (status === 'unknown') void hydrate() }, [status, hydrate])
+  if (status !== 'ready') return <PageLoader />
   if (!isAuthenticated) return <Navigate to="/login" replace />
   return <>{children}</>
 }
+
+/**
+ * Guardia de sección con la misma regla que el menú lateral. Es solo UX: el
+ * backend vuelve a validar rol y permisos en cada petición.
+ */
+function RequireAccess({ rule, children }: { rule: AccessRule; children: React.ReactNode }) {
+  const user = useAuthStore(s => s.user)
+  if (!canAccess(user, rule, INTERNAL_ROLES)) return <Navigate to="/app/dashboard" replace />
+  return <>{children}</>
+}
+
+const guard = (rule: AccessRule, element: React.ReactNode) => <RequireAccess rule={rule}>{element}</RequireAccess>
 
 /** Clientes usan el layout del portal (estética Finto); el personal interno, el back-office. */
 function RoleLayout() {
@@ -121,11 +140,12 @@ const routes = [
       errorElement: <ErrorScreen />,
       children: [
         { index: true,          element: <Navigate to="/app/dashboard" replace /> },
+        // Guardias = mismas reglas que el menú lateral (Sidebar / PortalSidebar)
         { path: 'dashboard',    element: <SmartDashboard /> },
         { path: 'my-company',   element: <MyCompanyPage /> },
-        { path: 'collection',   element: <CollectionPage /> },
-        { path: 'accounting',   element: <AccountingPage /> },
-        { path: 'participations', element: <ParticipationsPage /> },
+        { path: 'collection',   element: guard({ internalOnly: true, module: 'collection' }, <CollectionPage />) },
+        { path: 'accounting',   element: guard({ module: 'accounting' }, <AccountingPage />) },
+        { path: 'participations', element: guard({ module: 'participations' }, <ParticipationsPage />) },
         {
           path: 'siigo',
           element: <SmartSiigo />,
@@ -140,21 +160,22 @@ const routes = [
           ],
         },
         { path: 'siigo-graficas', element: <SmartSiigoCharts /> },
-        { path: 'tax-profiles', element: <TaxProfilesPage /> },
-        { path: 'third-parties', element: <ThirdPartiesPage /> },
-        { path: 'onboarding',   element: <OnboardingPage /> },
+        { path: 'google-ads',   element: guard({ module: 'google_ads' }, <GoogleAdsPage />) },
+        { path: 'tax-profiles', element: guard({ module: 'participations' }, <TaxProfilesPage />) },
+        { path: 'third-parties', element: guard({ module: 'participations' }, <ThirdPartiesPage />) },
+        { path: 'onboarding',   element: guard({ internalOnly: true, module: 'onboarding' }, <OnboardingPage />) },
         { path: 'tasks',        element: <SmartTasks /> },
         { path: 'documents',    element: <SmartDocuments /> },
-        { path: 'companies',    element: <CompaniesPage /> },
+        { path: 'companies',    element: guard({ internalOnly: true }, <CompaniesPage />) },
         { path: 'requests',     element: <SmartRequests /> },
-        { path: 'services',     element: <ServicesAdminPage /> },
-        { path: 'task-templates', element: <TaskTemplatesPage /> },
-        { path: 'profiles',     element: <ProfilesPage /> },
-        { path: 'roles',        element: <RolesPage /> },
-        { path: 'blog',         element: <BlogAdminPage /> },
-        { path: 'leads',        element: <LeadsPage /> },
-        { path: 'audit',        element: <AuditPage /> },
-        { path: 'settings',     element: <SettingsPage /> },
+        { path: 'services',     element: guard({ internalOnly: true, module: 'services_admin' }, <ServicesAdminPage />) },
+        { path: 'task-templates', element: guard({ internalOnly: true }, <TaskTemplatesPage />) },
+        { path: 'profiles',     element: guard({ internalOnly: true }, <ProfilesPage />) },
+        { path: 'roles',        element: guard({ internalOnly: true, module: 'roles' }, <RolesPage />) },
+        { path: 'blog',         element: guard({ internalOnly: true, module: 'blog' }, <BlogAdminPage />) },
+        { path: 'leads',        element: guard({ internalOnly: true, module: 'leads' }, <LeadsPage />) },
+        { path: 'audit',        element: guard({ roles: ['admin', 'rs_admin'] }, <AuditPage />) },
+        { path: 'settings',     element: guard({ internalOnly: true }, <SettingsPage />) },
         { path: '*',            element: <NotFoundPage /> },
       ],
     }],

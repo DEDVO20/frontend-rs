@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api'
-import { formatDate } from '@/lib/utils'
+import { formatDate, safeHttpUrl } from '@/lib/utils'
 import {
   X, CheckCircle2, FileText, Shield, IdCard, Mail, Phone, MessageCircle,
   Building2, Globe, MapPin, ExternalLink, AlertCircle, ChevronDown,
@@ -221,11 +221,16 @@ export function OnboardingDrawer({ id, onClose }: Props) {
                       <span className="text-xs text-slate-400 shrink-0 flex items-center gap-1 pt-0.5">
                         <Globe className="w-3 h-3" /> Sitio web
                       </span>
-                      <a href={item.company_website} target="_blank" rel="noreferrer"
+                      {/* Dato del formulario público: solo se enlaza si es http(s) */}
+                      {!safeHttpUrl(item.company_website) ? (
+                        <span className="text-sm text-slate-600 break-all">{item.company_website}</span>
+                      ) : (
+                      <a href={safeHttpUrl(item.company_website)} target="_blank" rel="noopener noreferrer"
                         className="text-sm text-primary-600 hover:underline flex items-center gap-1">
                         {item.company_website.replace(/^https?:\/\//, '')}
                         <ExternalLink className="w-3 h-3" />
                       </a>
+                      )}
                     </div>
                   )}
                 </div>
@@ -295,8 +300,8 @@ export function OnboardingDrawer({ id, onClose }: Props) {
                               </div>
                             </div>
                             <div className="flex items-center gap-2 shrink-0">
-                              {doc.file_url && (
-                                <a href={doc.file_url} target="_blank" rel="noreferrer"
+                              {safeHttpUrl(doc.file_url) && (
+                                <a href={safeHttpUrl(doc.file_url)} target="_blank" rel="noopener noreferrer"
                                   className="inline-flex items-center gap-1 text-xs text-primary-600 font-medium hover:underline">
                                   <ExternalLink className="w-3.5 h-3.5" /> Ver
                                 </a>
