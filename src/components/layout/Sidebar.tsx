@@ -6,7 +6,7 @@ import { useAuthStore } from '@/stores/authStore'
 import {
   LayoutDashboard, Building2, UserCheck, ClipboardList,
   FileText, MessageSquareMore, Landmark, Repeat,
-  Users, Settings, Globe, LogOut, X, Calculator, Handshake, ShieldCheck, Percent, Contact, BookOpen, Users2, LineChart, Briefcase, Megaphone,
+  Users, Settings, Globe, LogOut, X, Calculator, Handshake, ShieldCheck, Percent, Contact, BookOpen, Users2, LineChart, Briefcase, Megaphone, Network, IdCard, CalendarDays, Receipt, ClipboardCheck, UserSearch, HardHat,
 } from 'lucide-react'
 
 type NavItem = {
@@ -46,6 +46,18 @@ const SECTIONS: { title: string; items: NavItem[] }[] = [
       { to: '/app/google-ads', label: 'Google Ads', icon: Megaphone, module: 'google_ads' },
       { to: '/app/third-parties', label: 'Terceros', icon: Contact, module: 'participations' },
       { to: '/app/tax-profiles', label: 'Perfiles tributarios', icon: Percent, module: 'participations' },    ],
+  },
+  {
+    title: 'Gestión humana',
+    items: [
+      { to: '/app/hr/employees', label: 'Colaboradores', icon: IdCard, module: 'hr' },
+      { to: '/app/hr/org-chart', label: 'Organigrama', icon: Network, module: 'hr' },
+      { to: '/app/hr/recruitment', label: 'Selección', icon: UserSearch, module: 'hr' },
+      { to: '/app/hr/onboarding', label: 'Vinculación', icon: ClipboardCheck, module: 'hr' },
+      { to: '/app/hr/time-off', label: 'Ausencias', icon: CalendarDays, module: 'hr' },
+      { to: '/app/hr/payslips', label: 'Desprendibles', icon: Receipt, module: 'hr' },
+      { to: '/app/hr/sst', label: 'SG-SST', icon: HardHat, module: 'hr' },
+    ],
   },
   {
     title: 'Sistema',

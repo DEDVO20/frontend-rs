@@ -44,6 +44,17 @@ const MODULE_ITEMS: Item[] = [
   { to: '/app/google-ads',     label: 'Google Ads',     icon: 'analytics', module: 'google_ads' },
 ]
 
+// Gestión humana: visible si el rol tiene el módulo hr
+const HR_ITEMS: Item[] = [
+  { to: '/app/hr/employees', label: 'Colaboradores', icon: 'people',   module: 'hr' },
+  { to: '/app/hr/org-chart', label: 'Organigrama',   icon: 'building', module: 'hr' },
+  { to: '/app/hr/recruitment', label: 'Selección',   icon: 'briefcase', module: 'hr' },
+  { to: '/app/hr/onboarding', label: 'Vinculación',  icon: 'check-circle', module: 'hr' },
+  { to: '/app/hr/time-off',  label: 'Ausencias',     icon: 'clock',    module: 'hr' },
+  { to: '/app/hr/payslips',  label: 'Desprendibles', icon: 'doc-money', module: 'hr' },
+  { to: '/app/hr/sst',       label: 'SG-SST',        icon: 'shield',   module: 'hr' },
+]
+
 const SYSTEM: Group = {
   title: 'Sistema',
   items: [{ to: '/', label: 'Finto Web', icon: 'finto-web', external: true }],
@@ -82,9 +93,11 @@ export function PortalSidebar({ onClose }: Props) {
   })
 
   const moduleItems = MODULE_ITEMS.filter(i => !i.module || user?.modules?.includes(i.module))
+  const hrItems = HR_ITEMS.filter(i => user?.role === 'admin' || user?.modules?.includes(i.module!))
   const byRole = (i: Item) => !i.roles || i.roles.includes(user?.role ?? '')
   const groups: Group[] = [
     ...GROUPS.map(g => ({ ...g, items: g.items.filter(byRole) })),
+    ...(hrItems.length ? [{ title: 'Gestión humana', items: hrItems }] : []),
     ...(moduleItems.length ? [{ title: 'Módulos', items: moduleItems }] : []),
     SYSTEM,
   ]

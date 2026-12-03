@@ -49,6 +49,17 @@ const LeadsPage = lazy(() => import('@/pages/LeadsPage').then(module => ({ defau
 const DataPolicyPage = lazy(() => import('@/pages/DataPolicyPage').then(module => ({ default: module.DataPolicyPage })))
 const TermsPage = lazy(() => import('@/pages/TermsPage').then(module => ({ default: module.TermsPage })))
 const CookiePolicyPage = lazy(() => import('@/pages/CookiePolicyPage').then(module => ({ default: module.CookiePolicyPage })))
+const EmployeesPage = lazy(() => import('@/pages/hr/EmployeesPage').then(module => ({ default: module.EmployeesPage })))
+const EmployeeDetailPage = lazy(() => import('@/pages/hr/EmployeeDetailPage').then(module => ({ default: module.EmployeeDetailPage })))
+const HrOnboardingPage = lazy(() => import('@/pages/hr/OnboardingPage').then(module => ({ default: module.OnboardingPage })))
+const RecruitmentPage = lazy(() => import('@/pages/hr/RecruitmentPage').then(module => ({ default: module.RecruitmentPage })))
+const VacancyPage = lazy(() => import('@/pages/hr/VacancyPage').then(module => ({ default: module.VacancyPage })))
+const SstPage = lazy(() => import('@/pages/hr/SstPage').then(module => ({ default: module.SstPage })))
+const JobPage = lazy(() => import('@/pages/public/JobPage').then(module => ({ default: module.JobPage })))
+const OnboardingLinkPage = lazy(() => import('@/pages/public/OnboardingLinkPage').then(module => ({ default: module.OnboardingLinkPage })))
+const PayslipsPage = lazy(() => import('@/pages/hr/PayslipsPage').then(module => ({ default: module.PayslipsPage })))
+const TimeOffPage = lazy(() => import('@/pages/hr/TimeOffPage').then(module => ({ default: module.TimeOffPage })))
+const OrgChartPage = lazy(() => import('@/pages/hr/OrgChartPage').then(module => ({ default: module.OrgChartPage })))
 const NotFoundPage = lazy(() => import('@/pages/NotFoundPage').then(module => ({ default: module.NotFoundPage })))
 
 function LoadingOutlet() {
@@ -131,6 +142,8 @@ const routes = [
   { path: '/terminos-y-condiciones',     element: <TermsPage /> },
   { path: '/politica-cookies',           element: <CookiePolicyPage /> },
   { path: '/invitations/accept',        element: <AcceptInvitationPage /> },
+  { path: '/vinculacion/:token',        element: <OnboardingLinkPage /> },
+  { path: '/empleo/:slug',              element: <JobPage /> },
   { path: '/reset-password',             element: <ResetPasswordPage /> },
   {
     path: '/app',
@@ -161,6 +174,17 @@ const routes = [
         },
         { path: 'siigo-graficas', element: <SmartSiigoCharts /> },
         { path: 'google-ads',   element: guard({ module: 'google_ads' }, <GoogleAdsPage />) },
+        // Gestión humana (portal del cliente)
+        { path: 'hr', element: <Navigate to="/app/hr/employees" replace /> },
+        { path: 'hr/employees',     element: guard({ module: 'hr' }, <EmployeesPage />) },
+        { path: 'hr/employees/:id', element: guard({ module: 'hr' }, <EmployeeDetailPage />) },
+        { path: 'hr/org-chart',     element: guard({ module: 'hr' }, <OrgChartPage />) },
+        { path: 'hr/time-off',      element: guard({ module: 'hr' }, <TimeOffPage />) },
+        { path: 'hr/payslips',      element: guard({ module: 'hr' }, <PayslipsPage />) },
+        { path: 'hr/recruitment',   element: guard({ module: 'hr' }, <RecruitmentPage />) },
+        { path: 'hr/recruitment/:id', element: guard({ module: 'hr' }, <VacancyPage />) },
+        { path: 'hr/onboarding',    element: guard({ module: 'hr' }, <HrOnboardingPage />) },
+        { path: 'hr/sst',           element: guard({ module: 'hr' }, <SstPage />) },
         { path: 'tax-profiles', element: guard({ module: 'participations' }, <TaxProfilesPage />) },
         { path: 'third-parties', element: guard({ module: 'participations' }, <ThirdPartiesPage />) },
         { path: 'onboarding',   element: guard({ internalOnly: true, module: 'onboarding' }, <OnboardingPage />) },

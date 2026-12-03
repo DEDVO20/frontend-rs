@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils'
 import { usePeriodFilter } from '@/features/charts'
 import { GestionNegociosTab } from './BusinessDashboard'
 import { GestionFinancieraTab } from './FinanceDashboard'
+import { GestionPersonalTab } from './PeopleDashboard'
 
 // ── Pestañas ────────────────────────────────────────────────────────────────
 type TabId = 'negocios' | 'financiera' | 'personal'
@@ -44,6 +45,7 @@ export function ClientDashboard() {
   })
   const companyName = company?.name ?? 'Mi empresa'
   const current = TABS.find(t => t.id === tab)!
+  const hasHr = user?.role === 'admin' || !!user?.modules?.includes('hr')
 
   return (
     <div className="flex flex-col h-full overflow-hidden">
@@ -74,7 +76,7 @@ export function ClientDashboard() {
 
         {tab === 'negocios' && <GestionNegociosTab period={period} companyName={companyName} />}
         {tab === 'financiera' && <GestionFinancieraTab period={period} />}
-        {tab === 'personal' && <ComingSoon title="Gestión de Personal" icon={Users} />}
+        {tab === 'personal' && (hasHr ? <GestionPersonalTab /> : <ComingSoon title="Gestión de Personal" icon={Users} />)}
       </div>
     </div>
   )
