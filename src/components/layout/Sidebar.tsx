@@ -1,4 +1,4 @@
-import { NavLink } from 'react-router-dom'
+import { NavLink, useLocation } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { cn } from '@/lib/utils'
 import { api } from '@/lib/api'
@@ -6,9 +6,11 @@ import { useAuthStore } from '@/stores/authStore'
 import {
   LayoutDashboard, Building2, UserCheck, ClipboardList,
   FileText, MessageSquareMore, Landmark, Repeat,
-  Users, Settings, Globe, LogOut, X, Calculator, Handshake, ShieldCheck, Percent, Contact, BookOpen, Users2, LineChart, Briefcase, Megaphone, Network, IdCard, CalendarDays, Receipt, ClipboardCheck, UserSearch, HardHat,
+  Users, Settings, Globe, LogOut, X, ChevronDown, PanelLeftClose, Calculator, Handshake, ShieldCheck, Percent, Contact, BookOpen, Users2, LineChart, Briefcase, Megaphone, Network, IdCard, CalendarDays, Receipt, ClipboardCheck, UserSearch, HardHat,
 } from 'lucide-react'
 import { FintoLogo } from '@/components/ui/FintoLogo'
+import { Collapse } from './Collapse'
+import { useOpenSections } from './useSidebarState'
 
 type NavItem = {
   to: string
@@ -19,6 +21,8 @@ type NavItem = {
   badgeColor?: string
   adminOnly?: boolean
   clientOnly?: boolean
+  /** Submenú plegable */
+  children?: NavItem[]
 }
 
 const INTERNAL_ROLES = ['admin', 'rs_admin', 'rs_staff']
@@ -41,12 +45,21 @@ const SECTIONS: { title: string; items: NavItem[] }[] = [
     items: [
       { to: '/app/collection', label: 'Cartera', icon: Landmark, adminOnly: true, module: 'collection' },
       { to: '/app/accounting', label: 'Contabilidad', icon: Calculator, module: 'accounting' },
-      { to: '/app/participations', label: 'Participaciones', icon: Handshake, module: 'participations' },
-      { to: '/app/siigo', label: 'Consultas Siigo', icon: FileText },
-      { to: '/app/siigo-graficas', label: 'Gráficas Siigo', icon: LineChart },
+      {
+        to: '#participaciones', label: 'Participaciones', icon: Handshake, children: [
+          { to: '/app/participations', label: 'Participaciones', icon: Handshake, module: 'participations' },
+          { to: '/app/third-parties', label: 'Terceros', icon: Contact, module: 'participations' },
+          { to: '/app/tax-profiles', label: 'Perfiles tributarios', icon: Percent, module: 'participations' },
+        ],
+      },
+      {
+        to: '#siigo', label: 'Siigo', icon: FileText, children: [
+          { to: '/app/siigo', label: 'Consultas', icon: FileText },
+          { to: '/app/siigo-graficas', label: 'Gráficas', icon: LineChart },
+        ],
+      },
       { to: '/app/google-ads', label: 'Google Ads', icon: Megaphone, module: 'google_ads' },
-      { to: '/app/third-parties', label: 'Terceros', icon: Contact, module: 'participations' },
-      { to: '/app/tax-profiles', label: 'Perfiles tributarios', icon: Percent, module: 'participations' },    ],
+    ],
   },
   {
     title: 'Gestión humana',
@@ -75,11 +88,30 @@ const SECTIONS: { title: string; items: NavItem[] }[] = [
   },
 ]
 
-interface Props { onClose?: () => void }
+interface Props { onClose?: () => void; onCollapse?: () => void }
 
-export function Sidebar({ onClose }: Props) {
+export function Sidebar({ onClose, onCollapse }: Props) {
   const { user, logout } = useAuthStore()
+  const location = useLocation()
   const isAdmin = INTERNAL_ROLES.includes(user?.role ?? '')
+
+  const canSee = (item: NavItem) => {
+    if (item.adminOnly && !isAdmin) return false
+    if (item.clientOnly && isAdmin) return false
+    if (item.module && user?.role !== 'admin' && !user?.modules?.includes(item.module)) return false
+    return true
+  }
+  // Filtra por permisos; un submenú con un solo hijo visible se muestra como enlace normal
+  const visible = (items: NavItem[]): NavItem[] => items.filter(canSee).flatMap(item => {
+    if (!item.children) return [item]
+    const kids = visible(item.children)
+    if (!kids.length) return []
+    return kids.length === 1 ? kids : [{ ...item, children: kids }]
+  })
+  const sections = SECTIONS.map(s => ({ ...s, items: visible(s.items) })).filter(s => s.items.length)
+
+  const pathActive = (to: string) => location.pathname === to || location.pathname.startsWith(to + '/')
+  const itemActive = (item: NavItem): boolean => item.children ? item.children.some(itemActive) : item.to !== '/' && pathActive(item.to)
 
   const { data: badges } = useQuery({
     queryKey: ['sidebar-badges', isAdmin],
@@ -118,6 +150,67 @@ export function Sidebar({ onClose }: Props) {
     refetchInterval: 120_000,
   })
 
+  const countOf = (item: NavItem): number => item.children
+    ? item.children.reduce((n, c) => n + countOf(c), 0)
+    : (item.badgeKey ? badges?.[item.badgeKey] ?? 0 : 0)
+
+  const activeIds = sections.flatMap(s => [
+    ...(s.items.some(itemActive) ? [`s:${s.title}`] : []),
+    ...s.items.filter(i => i.children && itemActive(i)).map(i => `i:${i.to}`),
+  ])
+  const { isOpen, toggle } = useOpenSections('finto.app.menu', ['s:Principal'], activeIds, location.pathname)
+
+  const renderItem = (item: NavItem, nested = false) => {
+    const { to, label, icon: Icon, badgeKey, badgeColor } = item
+    const active = itemActive(item)
+    const base = cn('flex w-full items-center gap-3 rounded-lg text-sm transition-colors', nested ? 'py-1.5 pl-3 pr-2.5' : 'px-3 py-2')
+
+    if (item.children) {
+      const id = `i:${to}`
+      const open = isOpen(id)
+      const count = countOf(item)
+      return (
+        <div key={id}>
+          <button type="button" onClick={() => toggle(id)} aria-expanded={open}
+            className={cn(base, 'text-left', active && !open ? 'bg-slate-800 text-white' : 'text-slate-400 hover:bg-slate-800 hover:text-white')}>
+            <Icon className="w-4 h-4 shrink-0" />
+            <span className="flex-1">{label}</span>
+            {!open && count > 0 && <span className="text-[10px] font-bold text-white px-1.5 py-0.5 rounded-full min-w-[20px] text-center leading-none bg-red-500">{count}</span>}
+            <ChevronDown className={cn('w-3.5 h-3.5 shrink-0 opacity-60 transition-transform duration-200', open && 'rotate-180')} />
+          </button>
+          <Collapse open={open}>
+            <div className="ml-[18px] mt-0.5 space-y-0.5 border-l border-slate-700 pl-2">
+              {item.children.map(c => renderItem(c, true))}
+            </div>
+          </Collapse>
+        </div>
+      )
+    }
+
+    if (to === '/') {
+      return (
+        <a key={to + label} href="/" target="_blank" rel="noopener" className={cn(base, 'text-slate-400 hover:bg-slate-800 hover:text-white')}>
+          <Icon className="w-4 h-4 shrink-0" />
+          <span className="flex-1">{label}</span>
+        </a>
+      )
+    }
+
+    const count = badgeKey ? badges?.[badgeKey] : undefined
+    return (
+      <NavLink key={to} to={to} onClick={onClose}
+        className={cn(base, active ? 'bg-primary-600 text-white' : 'text-slate-400 hover:bg-slate-800 hover:text-white')}>
+        <Icon className="w-4 h-4 shrink-0" />
+        <span className="flex-1">{label}</span>
+        {count !== undefined && count > 0 && (
+          <span className={`text-[10px] font-bold text-white px-1.5 py-0.5 rounded-full min-w-[20px] text-center leading-none ${badgeColor ?? 'bg-slate-600'}`}>
+            {count}
+          </span>
+        )}
+      </NavLink>
+    )
+  }
+
   return (
     <aside className="flex flex-col w-64 bg-slate-900 text-white shrink-0 h-full">
       {/* Logo */}
@@ -131,67 +224,33 @@ export function Sidebar({ onClose }: Props) {
             <X className="w-5 h-5" />
           </button>
         )}
+        {onCollapse && (
+          <button onClick={onCollapse} title="Ocultar menú (Ctrl + B)" aria-label="Ocultar menú"
+            className="hidden lg:inline-flex p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors">
+            <PanelLeftClose className="w-5 h-5" />
+          </button>
+        )}
       </div>
 
-      {/* Nav sections */}
-      <nav className="flex-1 px-3 py-4 overflow-y-auto space-y-5">
-        {SECTIONS.map(section => {
-          const visibleItems = section.items.filter(item => {
-            if (item.adminOnly && !isAdmin) return false
-            if (item.clientOnly && isAdmin) return false
-            if (item.module && user?.role !== 'admin' && !user?.modules?.includes(item.module)) return false
-            return true
-          })
-          if (!visibleItems.length) return null
-
+      {/* Secciones plegables */}
+      <nav className="flex-1 px-3 py-4 overflow-y-auto space-y-2">
+        {sections.map(section => {
+          const id = `s:${section.title}`
+          const open = isOpen(id)
+          const count = section.items.reduce((n, i) => n + countOf(i), 0)
           return (
             <div key={section.title}>
-              <p className="px-3 pb-2 text-[10px] font-semibold text-slate-500 uppercase tracking-widest">
-                {section.title}
-              </p>
-              <div className="space-y-0.5">
-                {visibleItems.map(({ to, label, icon: Icon, badgeKey, badgeColor }) => {
-                  const count = badgeKey ? badges?.[badgeKey] : undefined
-                  const isExternal = to === '/'
-
-                  if (isExternal) {
-                    return (
-                      <a
-                        key={to + label}
-                        href="/"
-                        target="_blank"
-                        rel="noopener"
-                        className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-slate-400 hover:bg-slate-800 hover:text-white transition-colors"
-                      >
-                        <Icon className="w-4 h-4 shrink-0" />
-                        <span className="flex-1">{label}</span>
-                      </a>
-                    )
-                  }
-
-                  return (
-                    <NavLink
-                      key={to}
-                      to={to}
-                      onClick={onClose}
-                      className={({ isActive }) => cn(
-                        'flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors',
-                        isActive
-                          ? 'bg-primary-600 text-white'
-                          : 'text-slate-400 hover:bg-slate-800 hover:text-white',
-                      )}
-                    >
-                      <Icon className="w-4 h-4 shrink-0" />
-                      <span className="flex-1">{label}</span>
-                      {count !== undefined && count > 0 && (
-                        <span className={`text-[10px] font-bold text-white px-1.5 py-0.5 rounded-full min-w-[20px] text-center leading-none ${badgeColor ?? 'bg-slate-600'}`}>
-                          {count}
-                        </span>
-                      )}
-                    </NavLink>
-                  )
-                })}
-              </div>
+              <button type="button" onClick={() => toggle(id)} aria-expanded={open}
+                className="flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-left hover:bg-slate-800/60 outline-none focus-visible:ring-2 focus-visible:ring-primary-500">
+                <span className="flex-1 text-[10px] font-semibold text-slate-500 uppercase tracking-widest">{section.title}</span>
+                {!open && count > 0 && <span className="size-1.5 rounded-full bg-red-500" />}
+                <ChevronDown className={cn('w-3.5 h-3.5 text-slate-500 transition-transform duration-200', open && 'rotate-180')} />
+              </button>
+              <Collapse open={open}>
+                <div className="space-y-0.5 pt-1">
+                  {section.items.map(item => renderItem(item))}
+                </div>
+              </Collapse>
             </div>
           )
         })}

@@ -6,7 +6,9 @@ import { useAuthStore } from '@/stores/authStore'
 import { SERVICE_AREAS, isServiceArea, type ServiceArea } from '@/lib/serviceAreas'
 import { FintoLogo } from '@/components/ui/FintoLogo'
 import { FintoIcon, type FintoIconName } from '@/components/ui/FintoIcon'
-import { LogOut, X } from 'lucide-react'
+import { ChevronDown, LogOut, PanelLeftClose, X } from 'lucide-react'
+import { Collapse } from './Collapse'
+import { useOpenSections } from './useSidebarState'
 
 type Item = {
   to: string
@@ -19,6 +21,8 @@ type Item = {
   badgeKey?: string
   /** Enlace filtrado por área (?area=…) */
   area?: ServiceArea
+  /** Submenú plegable */
+  children?: Item[]
 }
 
 type Group = { title: string; items: Item[] }
@@ -70,9 +74,21 @@ const SYSTEM: Group = {
   items: [{ to: '/', label: 'Finto Web', icon: 'finto-web', external: true }],
 }
 
-interface Props { onClose?: () => void }
+const SHARED_PATHS = ['/app/tasks', '/app/requests', '/app/documents']
+const groupId = (g: Group) => `g:${g.title}`
+const itemId = (i: Item) => `i:${i.to}`
 
-export function PortalSidebar({ onClose }: Props) {
+function Badge({ count }: { count: number }) {
+  return (
+    <span className="text-[10px] font-bold text-white bg-red-500 px-1.5 py-0.5 rounded-full min-w-[20px] text-center leading-none">
+      {count}
+    </span>
+  )
+}
+
+interface Props { onClose?: () => void; onCollapse?: () => void }
+
+export function PortalSidebar({ onClose, onCollapse }: Props) {
   const { user, logout } = useAuthStore()
   const location = useLocation()
   const currentArea = new URLSearchParams(location.search).get('area')
@@ -122,7 +138,10 @@ export function PortalSidebar({ onClose }: Props) {
   const areaGroups: Group[] = contractedAreas.map(a => ({
     title: a.label,
     // Gestión humana también agrupa las herramientas del módulo de RR. HH.
-    items: [...areaItems(a.id), ...(a.id === 'humana' ? hrItems : [])],
+    items: [
+      ...areaItems(a.id),
+      ...(a.id === 'humana' && hrItems.length ? [{ to: '/app/hr', label: 'Personal', icon: 'people' as const, children: hrItems }] : []),
+    ],
   }))
   const hasHumanArea = contractedAreas.some(a => a.id === 'humana')
   const groups: Group[] = [
@@ -132,6 +151,80 @@ export function PortalSidebar({ onClose }: Props) {
     ...(moduleItems.length ? [{ title: 'Módulos', items: moduleItems }] : []),
     SYSTEM,
   ]
+
+  const areaParam = isServiceArea(currentArea) ? currentArea : null
+  const pathActive = (to: string) => location.pathname === to || location.pathname.startsWith(to + '/')
+  // Tareas/Solicitudes/Documentos existen en el menú general y en cada área: se distinguen por ?area=
+  const itemActive = (item: Item): boolean => item.children
+    ? item.children.some(itemActive)
+    : SHARED_PATHS.includes(item.to)
+      ? pathActive(item.to) && (item.area ?? null) === areaParam
+      : !item.external && pathActive(item.to)
+  const itemCount = (item: Item): number => item.children
+    ? item.children.reduce((n, c) => n + itemCount(c), 0)
+    : (item.badgeKey ? badges?.[item.badgeKey] ?? 0 : 0)
+
+  const activeIds = groups.flatMap(g => [
+    ...(g.items.some(itemActive) ? [groupId(g)] : []),
+    ...g.items.filter(i => i.children && itemActive(i)).map(itemId),
+  ])
+  const { isOpen, toggle } = useOpenSections('finto.portal.menu', [groupId(GROUPS[0]!)], activeIds, location.pathname + location.search)
+
+  const renderItem = (item: Item, nested = false) => {
+    const active = itemActive(item)
+    const count = itemCount(item)
+    const pad = nested ? 'py-2 pl-3 pr-2.5' : 'px-3 py-2.5'
+
+    if (item.children) {
+      const open = isOpen(itemId(item))
+      return (
+        <div key={itemId(item)}>
+          <button
+            type="button"
+            onClick={() => toggle(itemId(item))}
+            aria-expanded={open}
+            className={cn('flex w-full items-center gap-3 rounded-xl text-left text-sm font-medium transition-colors', pad,
+              active && !open ? 'bg-white/10 text-white' : 'text-cream-100/80 hover:bg-white/10 hover:text-white')}
+          >
+            <FintoIcon name={item.icon} variant="white" size={22} />
+            <span className="flex-1">{item.label}</span>
+            {!open && count > 0 && <Badge count={count} />}
+            <ChevronDown className={cn('size-4 shrink-0 opacity-60 transition-transform duration-200', open && 'rotate-180')} />
+          </button>
+          <Collapse open={open}>
+            <div className="ml-[22px] mt-1 space-y-1 border-l border-white/15 pl-2">
+              {item.children.map(c => renderItem(c, true))}
+            </div>
+          </Collapse>
+        </div>
+      )
+    }
+
+    if (item.external) {
+      return (
+        <a key={item.to + item.label} href={item.to} target="_blank" rel="noopener"
+          className={cn('flex items-center gap-3 rounded-xl text-sm font-medium text-cream-100/80 hover:bg-white/10 hover:text-white transition-colors', pad)}>
+          <FintoIcon name={item.icon} variant="white" size={22} />
+          <span className="flex-1">{item.label}</span>
+        </a>
+      )
+    }
+
+    return (
+      <NavLink
+        key={item.to + (item.area ?? '')}
+        to={item.area ? `${item.to}?area=${item.area}` : item.to}
+        onClick={onClose}
+        aria-current={active ? 'page' : undefined}
+        className={cn('flex items-center gap-3 rounded-xl text-sm font-medium transition-colors', pad,
+          active ? 'bg-cream-100 text-navy-900 shadow-sm' : 'text-cream-100/80 hover:bg-white/10 hover:text-white')}
+      >
+        <FintoIcon name={item.icon} variant={active ? 'navy' : 'white'} size={nested ? 20 : 22} />
+        <span className="flex-1">{item.label}</span>
+        {count > 0 && <Badge count={count} />}
+      </NavLink>
+    )
+  }
 
   return (
     <aside className="flex flex-col w-64 h-full shrink-0 bg-cream-100 dark:bg-navy-950
@@ -144,69 +237,39 @@ export function PortalSidebar({ onClose }: Props) {
             <X className="w-5 h-5" />
           </button>
         )}
+        {onCollapse && (
+          <button onClick={onCollapse} title="Ocultar menú (Ctrl + B)" aria-label="Ocultar menú"
+            className="hidden lg:inline-flex p-1.5 rounded-lg text-navy-900/50 hover:text-navy-900 hover:bg-navy-900/5 dark:text-cream-100/50 dark:hover:text-cream-100 dark:hover:bg-white/10 transition-colors">
+            <PanelLeftClose className="w-5 h-5" />
+          </button>
+        )}
       </div>
 
-      {/* Grupos de navegación */}
-      <nav className="flex-1 px-3 space-y-4 overflow-y-auto">
-        {groups.map(group => (
-          <div key={group.title} className="rounded-2xl bg-navy-900 dark:bg-navy-800 px-2.5 py-3">
-            <p className="px-3 pb-2 text-[10px] font-bold uppercase tracking-[0.15em] text-gold-400">
-              {group.title}
-            </p>
-            <div className="space-y-1">
-              {group.items.map(item => {
-                const count = item.badgeKey ? badges?.[item.badgeKey] : undefined
-
-                if (item.external) {
-                  return (
-                    <a
-                      key={item.to + item.label}
-                      href={item.to}
-                      target="_blank"
-                      rel="noopener"
-                      className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium
-                                 text-cream-100/80 hover:bg-white/10 hover:text-white transition-colors"
-                    >
-                      <FintoIcon name={item.icon} variant="white" size={22} />
-                      <span className="flex-1">{item.label}</span>
-                    </a>
-                  )
-                }
-
-                // Tareas/Solicitudes/Documentos existen en el menú general y en cada área: se distinguen por ?area=
-                const sharedPath = ['/app/tasks', '/app/requests', '/app/documents'].includes(item.to)
-                const activeFor = (isActive: boolean) => sharedPath
-                  ? isActive && (item.area ?? null) === (isServiceArea(currentArea) ? currentArea : null)
-                  : isActive
-                return (
-                  <NavLink
-                    key={item.to + (item.area ?? '')}
-                    to={item.area ? `${item.to}?area=${item.area}` : item.to}
-                    onClick={onClose}
-                    className={({ isActive: routeActive }) => { const isActive = activeFor(routeActive); return cn(
-                      'flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors',
-                      isActive
-                        ? 'bg-cream-100 text-navy-900 shadow-sm'
-                        : 'text-cream-100/80 hover:bg-white/10 hover:text-white',
-                    ) }}
-                  >
-                    {({ isActive: routeActive }) => { const isActive = activeFor(routeActive); return (
-                      <>
-                        <FintoIcon name={item.icon} variant={isActive ? 'navy' : 'white'} size={22} />
-                        <span className="flex-1">{item.label}</span>
-                        {count !== undefined && count > 0 && (
-                          <span className="text-[10px] font-bold text-white bg-red-500 px-1.5 py-0.5 rounded-full min-w-[20px] text-center leading-none">
-                            {count}
-                          </span>
-                        )}
-                      </>
-                    ) }}
-                  </NavLink>
-                )
-              })}
+      {/* Grupos de navegación (plegables) */}
+      <nav className="flex-1 px-3 pb-3 space-y-3 overflow-y-auto">
+        {groups.map(group => {
+          const open = isOpen(groupId(group))
+          const count = group.items.reduce((n, i) => n + itemCount(i), 0)
+          return (
+            <div key={group.title} className="rounded-2xl bg-navy-900 dark:bg-navy-800 px-2.5 py-2">
+              <button
+                type="button"
+                onClick={() => toggle(groupId(group))}
+                aria-expanded={open}
+                className="flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-gold-400"
+              >
+                <span className="flex-1 text-[10px] font-bold uppercase tracking-[0.15em] text-gold-400">{group.title}</span>
+                {!open && count > 0 && <Badge count={count} />}
+                <ChevronDown className={cn('size-3.5 text-gold-400/80 transition-transform duration-200', open && 'rotate-180')} />
+              </button>
+              <Collapse open={open}>
+                <div className="space-y-1 pt-1 pb-1">
+                  {group.items.map(item => renderItem(item))}
+                </div>
+              </Collapse>
             </div>
-          </div>
-        ))}
+          )
+        })}
       </nav>
 
       {/* Pie: Usuario */}

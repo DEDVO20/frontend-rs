@@ -4,10 +4,14 @@ import { Sidebar } from './Sidebar'
 import { ConfirmProvider } from '../ui/ConfirmDialog'
 import { SiigoSyncWatcher } from './SiigoSyncWatcher'
 import { Menu } from 'lucide-react'
+import { isDesktop, useSidebarCollapsed } from './useSidebarState'
 import { FintoLogo } from '@/components/ui/FintoLogo'
 
 export function AppLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  // En pantalla grande el menú se puede ocultar (botón en el menú o Ctrl + B)
+  const [collapsed, setCollapsed] = useSidebarCollapsed('finto.app.sidebarCollapsed')
+  const openMenu = () => (isDesktop() ? setCollapsed(false) : setSidebarOpen(true))
 
   return (
     <ConfirmProvider>
@@ -25,18 +29,20 @@ export function AppLayout() {
 
         {/* Sidebar — hidden on mobile, slide-in when open */}
         <div className={`
-        fixed inset-y-0 left-0 z-40 w-64 transition-transform duration-200 lg:static lg:translate-x-0 lg:z-auto
-        ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}
+        fixed inset-y-0 left-0 z-40 w-64 shrink-0 transition-[translate,width] duration-200 lg:static lg:translate-x-0 lg:z-auto lg:overflow-hidden
+        ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'} ${collapsed ? 'lg:w-0' : 'lg:w-64'}
       `}>
-          <Sidebar onClose={() => setSidebarOpen(false)} />
+          <Sidebar onClose={() => setSidebarOpen(false)} onCollapse={() => setCollapsed(true)} />
         </div>
 
         {/* Main content */}
         <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
           {/* Mobile topbar */}
-          <div className="flex items-center gap-3 px-4 py-3 bg-slate-900 lg:hidden shrink-0">
+          <div className={`flex items-center gap-3 px-4 py-3 bg-slate-900 shrink-0 ${collapsed ? '' : 'lg:hidden'}`}>
             <button
-              onClick={() => setSidebarOpen(true)}
+              onClick={openMenu}
+              title="Mostrar menú (Ctrl + B)"
+              aria-label="Mostrar menú"
               className="text-white p-1 rounded-lg hover:bg-slate-800 transition-colors"
             >
               <Menu className="w-5 h-5" />
