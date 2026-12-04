@@ -102,7 +102,7 @@ TextInput.displayName = 'TextInput'
 
 export const SelectInput = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSelectElement>>(
   ({ className, children, ...props }, ref) => (
-    <select ref={ref} className={cn(useFieldCls(), '[&>option]:text-navy-900', className)} {...props}>{children}</select>
+    <select ref={ref} className={cn(useFieldCls(), '[&>option]:bg-white [&>option]:text-navy-900 dark:[&>option]:bg-navy-900 dark:[&>option]:text-cream-100', className)} {...props}>{children}</select>
   ),
 )
 SelectInput.displayName = 'SelectInput'

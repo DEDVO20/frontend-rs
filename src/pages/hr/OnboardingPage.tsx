@@ -11,6 +11,7 @@ import { EmptyState, Field, HrPage, HrTabs, Modal, PButton, PCard, SelectInput, 
 import { useTone } from '@/features/hr/tone'
 import { HrScope, QueryError } from '@/features/hr/HrScope'
 import { cn } from '@/lib/utils'
+import { useConfirm } from '@/components/ui/ConfirmDialog'
 
 const VIEWS = [
   { id: 'procesos', label: 'Procesos', icon: ClipboardCheck },
@@ -90,6 +91,7 @@ function Processes() {
 }
 
 function Template() {
+  const confirm = useConfirm()
   const t = useTone()
   const { data: items = [], isLoading, error } = useOnboardingTemplate()
   const [editing, setEditing] = useState<TemplateItem | 'new' | null>(null)
@@ -114,7 +116,7 @@ function Template() {
               <input type="checkbox" checked={i.active} onChange={() => toggle.mutate(i)} />Activo
             </label>
             <button onClick={() => setEditing(i)} className={t.iconBtn} title="Editar" aria-label={`Editar ${i.title}`}><Pencil className="w-4 h-4" /></button>
-            <button onClick={() => { if (window.confirm(`¿Eliminar "${i.title}" de la plantilla? Los procesos ya iniciados no cambian.`)) remove.mutate(i.id) }}
+            <button onClick={() => confirm({ title: `¿Eliminar "${i.title}" de la plantilla?`, description: 'Los procesos ya iniciados no cambian.', confirmLabel: 'Eliminar', onConfirm: () => remove.mutate(i.id) })}
               className={t.dangerBtn} title="Eliminar" aria-label={`Eliminar ${i.title}`}><Trash2 className="w-4 h-4" /></button>
           </li>
         ))}

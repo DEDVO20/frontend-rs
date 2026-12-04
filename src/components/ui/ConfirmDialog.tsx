@@ -7,13 +7,26 @@ type ConfirmType = 'danger' | 'warning' | 'info'
 interface ConfirmOptions {
   title: string
   description?: string
+  /** Lista opcional (p. ej. los registros que se van a cambiar); se muestra con scroll. */
+  details?: string[]
   type?: ConfirmType
   confirmLabel?: string
   cancelLabel?: string
-  onConfirm: () => void | Promise<void>
+  /** Pide un texto antes de confirmar (p. ej. el motivo de un rechazo). */
+  input?: {
+    label: string
+    placeholder?: string
+    /** Si es obligatorio, el botón de confirmar queda deshabilitado mientras esté vacío. */
+    required?: boolean
+    /** Mínimo de caracteres cuando es obligatorio. Default: 1 */
+    minLength?: number
+    maxLength?: number
+  }
+  /** Recibe el texto escrito cuando hay `input` (ya sin espacios sobrantes). */
+  onConfirm: (value: string) => void | Promise<void>
 }
 
-const ICONS: Record<ConfirmType, { icon: any; bg: string; color: string }> = {
+const ICONS: Record<ConfirmType, { icon: typeof Trash2; bg: string; color: string }> = {
   danger:  { icon: Trash2,         bg: 'bg-red-100',    color: 'text-red-600' },
   warning: { icon: AlertTriangle,  bg: 'bg-amber-100',  color: 'text-amber-600' },
   info:    { icon: CheckCircle2,   bg: 'bg-primary-100', color: 'text-primary-600' },
@@ -26,13 +39,16 @@ export const useConfirm = () => useContext(CTX)
 export function ConfirmProvider({ children }: { children: React.ReactNode }) {
   const [opts, setOpts] = useState<ConfirmOptions | null>(null)
   const [loading, setLoading] = useState(false)
+  const [value, setValue] = useState('')
 
-  const confirm = useCallback((o: ConfirmOptions) => setOpts(o), [])
+  const confirm = useCallback((o: ConfirmOptions) => { setValue(''); setOpts(o) }, [])
+  const missing = !!opts?.input?.required && value.trim().length < (opts.input.minLength ?? 1)
 
   const handleConfirm = async () => {
+    if (missing) return
     setLoading(true)
     try {
-      await opts?.onConfirm()
+      await opts?.onConfirm(value.trim())
     } finally {
       setLoading(false)
       setOpts(null)
@@ -60,6 +76,27 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
                 {opts.description && (
                   <p className="text-sm text-slate-500 mt-2">{opts.description}</p>
                 )}
+                {!!opts.details?.length && (
+                  <ul className="mt-4 max-h-56 overflow-y-auto rounded-lg border border-slate-200 bg-slate-50 p-3 text-left text-xs text-slate-600 space-y-1">
+                    {opts.details.map((d, i) => <li key={i}>{d}</li>)}
+                  </ul>
+                )}
+                {opts.input && (
+                  <label className="block text-left mt-4 space-y-1">
+                    <span className="text-sm font-medium text-slate-700">
+                      {opts.input.label}{opts.input.required && <span className="text-red-500"> *</span>}
+                    </span>
+                    <textarea
+                      autoFocus
+                      rows={3}
+                      value={value}
+                      maxLength={opts.input.maxLength ?? 1000}
+                      placeholder={opts.input.placeholder}
+                      onChange={e => setValue(e.target.value)}
+                      className="w-full px-3 py-2.5 text-sm border border-slate-200 rounded-lg bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary-500"
+                    />
+                  </label>
+                )}
               </div>
 
               <div className="flex gap-3 px-6 pb-6">
@@ -73,7 +110,7 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
                 </Button>
                 <button
                   onClick={handleConfirm}
-                  disabled={loading}
+                  disabled={loading || missing}
                   className={`flex-1 py-2 px-4 rounded-lg text-sm font-semibold text-white transition-colors disabled:opacity-60 ${
                     type === 'danger'  ? 'bg-red-500 hover:bg-red-600' :
                     type === 'warning' ? 'bg-amber-500 hover:bg-amber-600' :

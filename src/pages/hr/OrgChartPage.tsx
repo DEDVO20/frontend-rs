@@ -12,6 +12,7 @@ import {
 import { cn } from '@/lib/utils'
 import { useTone } from '@/features/hr/tone'
 import { HrScope, QueryError } from '@/features/hr/HrScope'
+import { useConfirm } from '@/components/ui/ConfirmDialog'
 
 type Tab = 'org' | 'areas' | 'positions'
 const TABS = [
@@ -132,6 +133,7 @@ function OrgBranch({ node }: { node: TreeNode }) {
 // ── Áreas ────────────────────────────────────────────────────────────────────
 
 function AreasTab() {
+  const confirm = useConfirm()
   const t = useTone()
   const { data: areas = [], isLoading, error } = useAreas()
   const { data: people = [] } = useOrgChart()
@@ -164,7 +166,7 @@ function AreasTab() {
               </div>
               <PButton variant="ghost" onClick={() => toggle.mutate(a)}>{a.active ? 'Desactivar' : 'Activar'}</PButton>
               <button onClick={() => setEditing(a)} className={t.iconBtn} aria-label={`Editar ${a.name}`} title="Editar"><Pencil className="w-4 h-4" /></button>
-              <button onClick={() => { if (window.confirm(`¿Eliminar el área "${a.name}"?`)) remove.mutate(a.id) }}
+              <button onClick={() => confirm({ title: `¿Eliminar el área "${a.name}"?`, confirmLabel: 'Eliminar', onConfirm: () => remove.mutate(a.id) })}
                 className={t.dangerBtn} aria-label={`Eliminar ${a.name}`} title="Eliminar"><Trash2 className="w-4 h-4" /></button>
             </li>
           ))}
@@ -200,6 +202,7 @@ function AreaModal({ area, areas, onClose }: { area: Area; areas: Area[]; onClos
 // ── Cargos ───────────────────────────────────────────────────────────────────
 
 function PositionsTab() {
+  const confirm = useConfirm()
   const t = useTone()
   const { data: positions = [], isLoading, error } = usePositions()
   const { data: people = [] } = useOrgChart()
@@ -231,7 +234,7 @@ function PositionsTab() {
                     <td className={cn('px-4 py-3', t.muted)}>{count(p.id)}</td>
                     <td className="px-4 py-3 text-right whitespace-nowrap">
                       <button onClick={() => setEditing(p)} className={t.iconBtn} aria-label={`Editar ${p.name}`} title="Editar"><Pencil className="w-4 h-4" /></button>
-                      <button onClick={() => { if (window.confirm(`¿Eliminar el cargo "${p.name}"?`)) remove.mutate(p.id) }}
+                      <button onClick={() => confirm({ title: `¿Eliminar el cargo "${p.name}"?`, confirmLabel: 'Eliminar', onConfirm: () => remove.mutate(p.id) })}
                         className={t.dangerBtn} aria-label={`Eliminar ${p.name}`} title="Eliminar"><Trash2 className="w-4 h-4" /></button>
                     </td>
                   </tr>

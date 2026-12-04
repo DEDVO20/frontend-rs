@@ -6,6 +6,7 @@ import { PortalTopBar } from '@/components/layout/PortalTopBar'
 import { PageLoader } from '@/components/ui/Spinner'
 import { useAuthStore } from '@/stores/authStore'
 import { cn } from '@/lib/utils'
+import { SERVICE_AREA_LABELS, useAreaParam } from '@/lib/serviceAreas'
 import { Loader2 } from 'lucide-react'
 
 function fmtDate(d?: string) {
@@ -28,6 +29,7 @@ function Card({ className, children }: { className?: string; children: React.Rea
 export function ClientRequestsPage() {
   const qc = useQueryClient()
   const { user } = useAuthStore()
+  const area = useAreaParam()
   const [selectedCat, setSelectedCat] = useState<string>('')
   const [detail, setDetail] = useState('')
 
@@ -54,7 +56,9 @@ export function ClientRequestsPage() {
     queryFn: async () => (await api.get('/api/requests?limit=50')).data,
     staleTime: 30_000,
   })
-  const requests: any[] = Array.isArray(reqData) ? reqData : (reqData?.data ?? [])
+  const fetchedRequests: any[] = Array.isArray(reqData) ? reqData : (reqData?.data ?? [])
+  // Menú por área: solo las solicitudes de los servicios de esa área
+  const requests = area ? fetchedRequests.filter(r => r.services?.area === area) : fetchedRequests
 
   const createMut = useMutation({
     mutationFn: async () => {
@@ -79,7 +83,7 @@ export function ClientRequestsPage() {
 
   return (
     <div className="flex flex-col h-full overflow-hidden">
-      <PortalTopBar title="Solicitudes" subtitle="Solicitudes operativas" companyName={user?.full_name ?? 'Logo de la empresa'} />
+      <PortalTopBar title="Solicitudes" subtitle={area ? SERVICE_AREA_LABELS[area] : 'Solicitudes operativas'} companyName={user?.full_name ?? 'Logo de la empresa'} />
 
       <div className="flex-1 overflow-y-auto px-5 md:px-8 pb-8 space-y-5">
 

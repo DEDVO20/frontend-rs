@@ -9,6 +9,7 @@ import { toast } from 'sonner'
 import { X, ChevronDown, Search, ChevronsUpDown, RotateCcw, Receipt, Unlink } from 'lucide-react'
 import { fmtMoney, INV_STATUS, DOC_BADGE, normNit, DOC_TONE } from './format'
 import { DocTypeFilter } from './shared'
+import { useConfirm } from '@/components/ui/ConfirmDialog'
 
 export function SuggestFifoModal({ period, onClose }: { period: string; onClose: () => void }) {
   const qc = useQueryClient()
@@ -277,6 +278,7 @@ export function ReconciliationView({ period }: { period: string }) {
 }
 
 export function CruceView({ period, onApplyPayment }: { period: string; onApplyPayment?: (data: any) => void }) {
+  const confirm = useConfirm()
   const [docType, setDocType] = useState('')
   const [nit, setNit] = useState('')
   const { data, isLoading } = useQuery({
@@ -303,10 +305,17 @@ export function CruceView({ period, onApplyPayment }: { period: string; onApplyP
       if (!apply) {
         if (!n) { toast.success('Los saldos de RC/FC/RP ya cuadran con sus asignaciones'); return }
         const lines = [
-          ...(res.adopted ?? []).slice(0, 8).map((a: any) => `• ${a.purchase_order}: ${a.doc_type} ${a.comprobante} ${fmtMoney(a.amount)} (registro manual → asignación)`),
-          ...(res.changes ?? []).slice(0, 8).map((c: any) => `• ${c.doc_type} ${c.comprobante}: aplicado ${fmtMoney(c.applied_before)} → ${fmtMoney(c.applied_after)}`),
+          ...(res.adopted ?? []).slice(0, 8).map((a: any) => `${a.purchase_order}: ${a.doc_type} ${a.comprobante} ${fmtMoney(a.amount)} (registro manual → asignación)`),
+          ...(res.changes ?? []).slice(0, 8).map((c: any) => `${c.doc_type} ${c.comprobante}: aplicado ${fmtMoney(c.applied_before)} → ${fmtMoney(c.applied_after)}`),
         ]
-        if (window.confirm(`Se corregirán ${n} registro(s):\n\n${lines.join('\n')}${n > 16 ? '\n…' : ''}\n\n¿Aplicar?`)) repairMut.mutate(true)
+        confirm({
+          title: `¿Corregir ${n} registro(s)?`,
+          description: 'Estos son los saldos de RC/FC/RP que se van a reparar:',
+          details: n > lines.length ? [...lines, `… y ${n - lines.length} más`] : lines,
+          type: 'warning',
+          confirmLabel: 'Aplicar corrección',
+          onConfirm: () => repairMut.mutate(true),
+        })
         return
       }
       toast.success(`Saldos reparados: ${res.changes?.length ?? 0} documento(s), ${res.adopted?.length ?? 0} registro(s) manual(es) convertidos`)

@@ -128,7 +128,7 @@ export interface Onboarding {
   id: string; employee_id: string; status: 'in_progress' | 'completed' | 'cancelled'; due_date: string
   token_expires_at: string | null; link_sent_to: string | null; link_sent_at: string | null
   created_at: string; completed_at: string | null; cancelled_at: string | null
-  has_link: boolean; progress: OnboardingProgress; items: OnboardingItem[]
+  has_link: boolean; can_copy_link?: boolean; progress: OnboardingProgress; items: OnboardingItem[]
 }
 
 export interface OnboardingRow {
@@ -310,7 +310,11 @@ export const TIME_OFF_HINTS: Partial<Record<TimeOffType, string>> = {
 export interface TimeOff {
   id: string; employee_id: string; type: TimeOffType
   start_date: string; end_date: string; calendar_days: number; business_days: number | string
-  status: 'approved' | 'cancelled'; notes: string
+  status: 'pending' | 'approved' | 'rejected' | 'cancelled'; notes: string
+  approver_employee_id?: string | null
+  approver?: { id: string; first_name: string; last_name: string; email: string | null } | null
+  approval_sent_to?: string | null; approval_sent_at?: string | null; approval_token_expires_at?: string | null
+  decided_at?: string | null; decided_by_name?: string | null; decision_note?: string | null
   support_name: string | null; support_mime: string | null; support_size: number | null
   created_at: string; cancelled_at: string | null; cancel_reason: string | null
   employee: { id: string; first_name: string; last_name: string } | null
@@ -320,6 +324,8 @@ export interface TimeOff {
 export interface VacationBalance {
   service_days: number; suspended_days: number; accrued: number; adjustment: number
   taken: number; scheduled: number; balance: number; pending_periods: number
+  /** Vacaciones solicitadas pendientes de aprobación */
+  requested?: number
 }
 
 export interface VacationBalanceRow extends VacationBalance {

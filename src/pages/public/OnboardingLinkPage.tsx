@@ -4,6 +4,7 @@ import axios from 'axios'
 import { AlertCircle, CheckCircle2, Clock, FileUp, Loader2, ShieldCheck, Upload, XCircle } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { cn } from '@/lib/utils'
+import { PublicBrandHeader } from '@/components/layout/PublicBrandHeader'
 
 // Página pública del link privado de vinculación: el colaborador nuevo completa
 // sus datos y sube sus documentos sin crear cuenta. El token del enlace es la credencial.
@@ -57,13 +58,7 @@ export function OnboardingLinkPage() {
     <div className="min-h-screen bg-slate-50 py-8 px-4">
       <meta name="referrer" content="no-referrer" />
       <div className="max-w-2xl mx-auto space-y-5">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-primary-500 flex items-center justify-center"><span className="text-white font-bold">F</span></div>
-          <div>
-            <p className="text-sm font-semibold text-slate-900">{view?.company_name ?? 'Vinculación'}</p>
-            <p className="text-xs text-slate-400">Gestión humana · con Finto</p>
-          </div>
-        </div>
+        <PublicBrandHeader title={view?.company_name ?? 'Vinculación'} subtitle="Gestión humana" />
 
         {state === 'loading' && (
           <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center">

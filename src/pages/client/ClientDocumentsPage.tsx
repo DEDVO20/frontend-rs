@@ -7,6 +7,7 @@ import { FintoIcon, type FintoIconName } from '@/components/ui/FintoIcon'
 import { UploadModal } from '@/pages/DocumentsPage'
 import { useAuthStore } from '@/stores/authStore'
 import { cn } from '@/lib/utils'
+import { SERVICE_AREA_LABELS, useAreaParam } from '@/lib/serviceAreas'
 import { Search, Plus, LayoutGrid, ChevronLeft, ChevronRight } from 'lucide-react'
 
 function fmtDate(d?: string) {
@@ -48,6 +49,7 @@ const PAGE_SIZE = 8
 
 export function ClientDocumentsPage() {
   const { user } = useAuthStore()
+  const area = useAreaParam()
   const qc = useQueryClient()
   const [search, setSearch] = useState('')
   const [areaFilter, setAreaFilter] = useState('')
@@ -61,13 +63,17 @@ export function ClientDocumentsPage() {
     staleTime: 30_000,
   })
 
-  const allDocs: any[] = Array.isArray(data) ? data : (data?.data ?? [])
+  // Menú por área: solo los documentos de los servicios de esa área
+  const allDocs: any[] = useMemo(() => {
+    const fetched: any[] = Array.isArray(data) ? data : (data?.data ?? [])
+    return area ? fetched.filter(d => d.service?.area === area) : fetched
+  }, [data, area])
   const today = new Date().toISOString().split('T')[0]!
 
   const areaOf = (d: any) => d.service?.name ?? d.category ?? 'General'
   const areas = useMemo(() => Array.from(new Set(allDocs.map(areaOf))) as string[], [allDocs])
 
-  const total = data?.total ?? allDocs.length
+  const total = area ? allDocs.length : (data?.total ?? allDocs.length)
   const folders = areas.length
   const updatedToday = allDocs.filter(d => (d.updated_at ?? d.created_at ?? '').slice(0, 10) === today).length
   const inReview = allDocs.filter(d => (d.status ?? 'published') === 'review').length
@@ -91,7 +97,7 @@ export function ClientDocumentsPage() {
 
   return (
     <div className="flex flex-col h-full overflow-hidden">
-      <PortalTopBar title="Documentos" subtitle="Gestión" companyName={user?.full_name ?? 'Logo de la empresa'} />
+      <PortalTopBar title="Documentos" subtitle={area ? SERVICE_AREA_LABELS[area] : 'Gestión'} companyName={user?.full_name ?? 'Logo de la empresa'} />
 
       <div className="flex-1 overflow-y-auto px-5 md:px-8 pb-8 space-y-5">
 
@@ -138,7 +144,7 @@ export function ClientDocumentsPage() {
               value={areaFilter}
               onChange={e => { setAreaFilter(e.target.value); setPage(1) }}
               className="w-full px-4 py-2.5 text-sm rounded-xl bg-cream-100 dark:bg-navy-900 ring-1 ring-navy-900/10 dark:ring-white/10
-                         text-navy-900 dark:text-cream-100 focus:outline-none focus:ring-2 focus:ring-brand-400 [&>option]:text-navy-900"
+                         text-navy-900 dark:text-cream-100 focus:outline-none focus:ring-2 focus:ring-brand-400 [&>option]:bg-white [&>option]:text-navy-900 dark:[&>option]:bg-navy-900 dark:[&>option]:text-cream-100"
             >
               <option value="">Todas las áreas</option>
               {areas.map(a => <option key={a} value={a}>{a}</option>)}

@@ -5,6 +5,7 @@ const BASE = import.meta.env.VITE_API_URL || ''
 import { Button } from '@/components/ui/Button'
 import { CheckCircle2, AlertCircle, Eye, EyeOff, Lock } from 'lucide-react'
 import { stripUrlSecrets } from '@/lib/utils'
+import { FintoLogo } from '@/components/ui/FintoLogo'
 
 export function AcceptInvitationPage() {
   const [params] = useSearchParams()
@@ -80,10 +81,7 @@ export function AcceptInvitationPage() {
 
         {/* Logo */}
         <div className="text-center mb-8">
-          <div className="w-12 h-12 rounded-xl bg-primary-500 flex items-center justify-center mx-auto mb-3">
-            <span className="text-white font-bold text-lg">F</span>
-          </div>
-          <p className="text-sm text-slate-400">Finto</p>
+          <FintoLogo variant="navy" height={40} className="block mx-auto mb-2" />
           <p className="text-xs text-slate-400">Gestión empresarial</p>
         </div>
 

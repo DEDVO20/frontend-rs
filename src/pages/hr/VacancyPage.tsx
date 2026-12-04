@@ -14,6 +14,7 @@ import { HrPage, PButton, PCard, SelectInput, TextInput } from '@/features/hr/ui
 import { useTone } from '@/features/hr/tone'
 import { HrScope, QueryError } from '@/features/hr/HrScope'
 import { cn } from '@/lib/utils'
+import { useConfirm } from '@/components/ui/ConfirmDialog'
 
 const daysSince = (iso: string) => Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000))
 
@@ -35,6 +36,7 @@ export function VacancyPage() {
 }
 
 function Board({ vacancyId }: { vacancyId: string }) {
+  const confirm = useConfirm()
   const t = useTone()
   const navigate = useNavigate()
   const { data: vacancy, isLoading, error } = useVacancy(vacancyId)
@@ -82,7 +84,12 @@ function Board({ vacancyId }: { vacancyId: string }) {
             <PButton variant="secondary" icon={Pencil} onClick={() => setEditing(true)}>Editar</PButton>
             {candidates.length === 0 && (
               <button className={t.dangerBtn} title="Eliminar vacante" aria-label="Eliminar vacante"
-                onClick={() => { if (window.confirm('¿Eliminar esta vacante?')) remove.mutate(undefined, { onSuccess: () => navigate('/app/hr/recruitment') }) }}>
+                onClick={() => confirm({
+                  title: '¿Eliminar esta vacante?',
+                  description: 'Se quita también la publicación en la página de empleos.',
+                  confirmLabel: 'Eliminar',
+                  onConfirm: () => remove.mutate(undefined, { onSuccess: () => navigate('/app/hr/recruitment') }),
+                })}>
                 <Trash2 className="w-4 h-4" />
               </button>
             )}
@@ -120,6 +127,7 @@ function Board({ vacancyId }: { vacancyId: string }) {
 }
 
 function Kanban({ vacancyId, candidates, onOpen }: { vacancyId: string; candidates: Candidate[]; onOpen: (id: string) => void }) {
+  const confirm = useConfirm()
   const t = useTone()
   const qc = useQueryClient()
   const { companyId } = useHrCompany()
@@ -158,13 +166,17 @@ function Kanban({ vacancyId, candidates, onOpen }: { vacancyId: string; candidat
     const col = columns[stage].filter(c => c.id !== card.id)
     const sort = sortBetween(col[index - 1]?.sort ?? null, col[index]?.sort ?? null)
     if (card.stage === stage && Math.abs(sort - card.sort) < 1e-9) return
-    let rejection_reason: string | null | undefined
     if (stage === 'rejected' && card.stage !== 'rejected') {
-      const reason = window.prompt(`Motivo del descarte de ${fullName(card)} (opcional, solo lo ve el equipo):`)
-      if (reason === null) return
-      rejection_reason = reason.trim() || null
+      confirm({
+        title: `¿Descartar a ${fullName(card)}?`,
+        type: 'warning',
+        confirmLabel: 'Descartar',
+        input: { label: 'Motivo del descarte (opcional, solo lo ve el equipo)' },
+        onConfirm: reason => move.mutate({ id: card.id, stage, sort, rejection_reason: reason || null }),
+      })
+      return
     }
-    move.mutate({ id: card.id, stage, sort, ...(rejection_reason !== undefined ? { rejection_reason } : {}) })
+    move.mutate({ id: card.id, stage, sort })
   }
 
   const colTone = (s: Stage) => s === 'hired' ? 'border-t-emerald-500' : s === 'rejected' ? 'border-t-red-400' : t.bo ? 'border-t-primary-400' : 'border-t-gold-500'

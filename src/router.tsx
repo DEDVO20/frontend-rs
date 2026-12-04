@@ -5,6 +5,7 @@ import { ErrorScreen } from '@/components/ErrorScreen'
 import { PageLoader } from '@/components/ui/Spinner'
 import { SIIGO_INTERNAL_ROLES } from '@/pages/siigo/siigoBooks'
 import { useAuthStore, canAccess, type AccessRule } from '@/stores/authStore'
+import { useAreaParam } from '@/lib/serviceAreas'
 
 const AppLayout = lazy(() => import('@/components/layout/AppLayout').then(module => ({ default: module.AppLayout })))
 const PortalLayout = lazy(() => import('@/components/layout/PortalLayout').then(module => ({ default: module.PortalLayout })))
@@ -56,6 +57,7 @@ const RecruitmentPage = lazy(() => import('@/pages/hr/RecruitmentPage').then(mod
 const VacancyPage = lazy(() => import('@/pages/hr/VacancyPage').then(module => ({ default: module.VacancyPage })))
 const SstPage = lazy(() => import('@/pages/hr/SstPage').then(module => ({ default: module.SstPage })))
 const JobPage = lazy(() => import('@/pages/public/JobPage').then(module => ({ default: module.JobPage })))
+const VacationApprovalPage = lazy(() => import('@/pages/public/VacationApprovalPage').then(module => ({ default: module.VacationApprovalPage })))
 const OnboardingLinkPage = lazy(() => import('@/pages/public/OnboardingLinkPage').then(module => ({ default: module.OnboardingLinkPage })))
 const PayslipsPage = lazy(() => import('@/pages/hr/PayslipsPage').then(module => ({ default: module.PayslipsPage })))
 const TimeOffPage = lazy(() => import('@/pages/hr/TimeOffPage').then(module => ({ default: module.TimeOffPage })))
@@ -117,19 +119,23 @@ function SmartSiigo() {
   return SIIGO_INTERNAL_ROLES.includes(role) ? <SiigoLayout /> : <Navigate to="/app/dashboard" replace />
 }
 
+// En el portal, ?area= filtra por Gestión de negocios / financiera / humana; el key reinicia los filtros al cambiar de área
 function SmartTasks() {
   const role = useAuthStore(s => s.user?.role ?? '')
-  return INTERNAL_ROLES.includes(role) ? <TasksPage /> : <ClientTasksPage />
+  const area = useAreaParam()
+  return INTERNAL_ROLES.includes(role) ? <TasksPage /> : <ClientTasksPage key={area ?? 'all'} />
 }
 
 function SmartDocuments() {
   const role = useAuthStore(s => s.user?.role ?? '')
-  return INTERNAL_ROLES.includes(role) ? <DocumentsPage /> : <ClientDocumentsPage />
+  const area = useAreaParam()
+  return INTERNAL_ROLES.includes(role) ? <DocumentsPage /> : <ClientDocumentsPage key={area ?? 'all'} />
 }
 
 function SmartRequests() {
   const role = useAuthStore(s => s.user?.role ?? '')
-  return INTERNAL_ROLES.includes(role) ? <RequestsPage /> : <ClientRequestsPage />
+  const area = useAreaParam()
+  return INTERNAL_ROLES.includes(role) ? <RequestsPage /> : <ClientRequestsPage key={area ?? 'all'} />
 }
 
 const routes = [
@@ -143,6 +149,7 @@ const routes = [
   { path: '/politica-cookies',           element: <CookiePolicyPage /> },
   { path: '/invitations/accept',        element: <AcceptInvitationPage /> },
   { path: '/vinculacion/:token',        element: <OnboardingLinkPage /> },
+  { path: '/aprobar-vacaciones/:token', element: <VacationApprovalPage /> },
   { path: '/empleo/:slug',              element: <JobPage /> },
   { path: '/reset-password',             element: <ResetPasswordPage /> },
   {

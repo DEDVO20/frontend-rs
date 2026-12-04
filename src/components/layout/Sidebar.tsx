@@ -8,6 +8,7 @@ import {
   FileText, MessageSquareMore, Landmark, Repeat,
   Users, Settings, Globe, LogOut, X, Calculator, Handshake, ShieldCheck, Percent, Contact, BookOpen, Users2, LineChart, Briefcase, Megaphone, Network, IdCard, CalendarDays, Receipt, ClipboardCheck, UserSearch, HardHat,
 } from 'lucide-react'
+import { FintoLogo } from '@/components/ui/FintoLogo'
 
 type NavItem = {
   to: string
@@ -121,14 +122,9 @@ export function Sidebar({ onClose }: Props) {
     <aside className="flex flex-col w-64 bg-slate-900 text-white shrink-0 h-full">
       {/* Logo */}
       <div className="flex items-center justify-between px-6 py-5 border-b border-slate-800">
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg bg-primary-500 flex items-center justify-center shrink-0">
-            <span className="text-white font-bold text-sm">F</span>
-          </div>
-          <div>
-            <p className="font-semibold text-sm leading-tight">Finto</p>
-            <p className="text-xs text-slate-400 leading-tight">Gestión Empresarial</p>
-          </div>
+        <div className="space-y-1">
+          <FintoLogo variant="white" height={28} />
+          <p className="text-xs text-slate-400 leading-tight">Gestión Empresarial</p>
         </div>
         {onClose && (
           <button onClick={onClose} className="text-slate-400 hover:text-white lg:hidden p-1">

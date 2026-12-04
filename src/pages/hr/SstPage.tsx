@@ -16,6 +16,7 @@ import { EmptyState, HrPage, HrTabs, PButton, PCard, SectionTitle, SelectInput }
 import { useTone } from '@/features/hr/tone'
 import { HrScope, QueryError } from '@/features/hr/HrScope'
 import { cn } from '@/lib/utils'
+import { useConfirm } from '@/components/ui/ConfirmDialog'
 
 type View = 'summary' | 'trainings' | 'committees' | 'incidents'
 const VIEWS = [
@@ -155,6 +156,7 @@ function Summary({ onOpen }: { onOpen: (view: string) => void }) {
 const TRAINING_STATUS: Record<Training['status'], string> = { scheduled: 'Programada', done: 'Realizada', cancelled: 'Cancelada' }
 
 function Trainings() {
+  const confirm = useConfirm()
   const t = useTone()
   const [year, setYear] = useState(thisYear)
   const { data: rows = [], isLoading, error } = useTrainings(year)
@@ -207,11 +209,11 @@ function Trainings() {
                         <button className={t.iconBtn} title="Editar" aria-label={`Editar ${r.title}`} onClick={() => setEditing(r)}><Pencil className="w-4 h-4" /></button>
                         {r.status === 'scheduled' && (
                           <button className={t.dangerBtn} title="Cancelar" aria-label={`Cancelar ${r.title}`}
-                            onClick={() => { if (window.confirm(`¿Cancelar "${r.title}"?`)) patch.mutate({ id: r.id, status: 'cancelled' }) }}><XCircle className="w-4 h-4" /></button>
+                            onClick={() => confirm({ title: `¿Cancelar "${r.title}"?`, type: 'warning', confirmLabel: 'Cancelar actividad', cancelLabel: 'Volver', onConfirm: () => patch.mutate({ id: r.id, status: 'cancelled' }) })}><XCircle className="w-4 h-4" /></button>
                         )}
                         {r.status !== 'done' && (
                           <button className={t.dangerBtn} title="Eliminar" aria-label={`Eliminar ${r.title}`}
-                            onClick={() => { if (window.confirm(`¿Eliminar "${r.title}"?`)) remove.mutate(r.id) }}><Trash2 className="w-4 h-4" /></button>
+                            onClick={() => confirm({ title: `¿Eliminar "${r.title}"?`, confirmLabel: 'Eliminar', onConfirm: () => remove.mutate(r.id) })}><Trash2 className="w-4 h-4" /></button>
                         )}
                       </div>
                     </td>
@@ -262,6 +264,7 @@ function Committees() {
 }
 
 function CommitteeCard({ committee: c }: { committee: Committee }) {
+  const confirm = useConfirm()
   const t = useTone()
   const [adding, setAdding] = useState(false)
   const [meeting, setMeeting] = useState(false)
@@ -281,7 +284,7 @@ function CommitteeCard({ committee: c }: { committee: Committee }) {
             {c.suggested_seats ? ` · ${c.suggested_seats} principal(es) sugerido(s) por cada parte` : ''}
           </p>
         </div>
-        <button onClick={() => { if (window.confirm(`¿Cerrar el ${c.label}? Úsalo cuando termine el periodo para registrar el nuevo.`)) close.mutate(undefined) }}
+        <button onClick={() => confirm({ title: `¿Cerrar el ${c.label}?`, description: 'Úsalo cuando termine el periodo para registrar el nuevo.', type: 'warning', confirmLabel: 'Cerrar', onConfirm: () => close.mutate(undefined) })}
           className={cn('text-xs', t.muted, 'hover:underline')}>Cerrar comité</button>
       </div>
 
@@ -304,7 +307,7 @@ function CommitteeCard({ committee: c }: { committee: Committee }) {
                   </p>
                 </div>
                 <button className={t.dangerBtn} title="Retirar del comité" aria-label={`Retirar a ${m.employee ? fullName(m.employee) : 'miembro'}`}
-                  onClick={() => { if (window.confirm('¿Retirar a este miembro del comité?')) removeMember.mutate(m.id) }}><Trash2 className="w-4 h-4" /></button>
+                  onClick={() => confirm({ title: '¿Retirar a este miembro del comité?', type: 'warning', confirmLabel: 'Retirar', onConfirm: () => removeMember.mutate(m.id) })}><Trash2 className="w-4 h-4" /></button>
               </li>
             ))}
           </ul>
@@ -326,6 +329,7 @@ function CommitteeCard({ committee: c }: { committee: Committee }) {
 }
 
 function MeetingList({ committee }: { committee: Committee }) {
+  const confirm = useConfirm()
   const t = useTone()
   const { data: rows = [], isLoading } = useMeetings(committee.id)
   const remove = useHrMutation(async (id: string) => hrApi.delete(`/api/hr/sst/committees/${committee.id}/meetings/${id}`), 'Reunión eliminada')
@@ -342,7 +346,7 @@ function MeetingList({ committee }: { committee: Committee }) {
                 ? <button className={t.iconBtn} title="Ver acta" aria-label="Ver acta" onClick={() => openSignedFile(`/api/hr/sst/meetings/${m.id}/minutes`, 'Abrir acta')}><Download className="w-4 h-4" /></button>
                 : <UploadButton url={`/api/hr/sst/meetings/${m.id}/minutes`} label="Acta" success="Acta guardada" />}
               <button className={t.dangerBtn} title="Eliminar" aria-label="Eliminar reunión"
-                onClick={() => { if (window.confirm('¿Eliminar esta reunión y su acta?')) remove.mutate(m.id) }}><Trash2 className="w-4 h-4" /></button>
+                onClick={() => confirm({ title: '¿Eliminar esta reunión y su acta?', confirmLabel: 'Eliminar', onConfirm: () => remove.mutate(m.id) })}><Trash2 className="w-4 h-4" /></button>
             </div>
           </div>
           {m.summary && <p className={cn('text-xs mt-1 whitespace-pre-line', t.muted)}>{m.summary}</p>}
@@ -361,6 +365,7 @@ function DueCell({ done, due }: { done: string | null; due: string | null }) {
 }
 
 function Incidents() {
+  const confirm = useConfirm()
   const t = useTone()
   const [year, setYear] = useState(thisYear)
   const { data: rows = [], isLoading, error } = useIncidents(year)
@@ -411,7 +416,7 @@ function Incidents() {
                           ? <PButton variant="secondary" className="!px-3 !py-1.5" onClick={() => patch.mutate({ id: r.id, status: 'closed' })}>Cerrar</PButton>
                           : <PButton variant="ghost" className="!px-3 !py-1.5" onClick={() => patch.mutate({ id: r.id, status: 'open' })}>Reabrir</PButton>}
                         <button className={t.dangerBtn} title="Eliminar" aria-label="Eliminar evento"
-                          onClick={() => { if (window.confirm('¿Eliminar este registro y su soporte? No se puede deshacer.')) remove.mutate(r.id) }}><Trash2 className="w-4 h-4" /></button>
+                          onClick={() => confirm({ title: '¿Eliminar este registro y su soporte?', description: 'No se puede deshacer.', confirmLabel: 'Eliminar', onConfirm: () => remove.mutate(r.id) })}><Trash2 className="w-4 h-4" /></button>
                       </div>
                     </td>
                   </tr>

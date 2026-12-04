@@ -9,6 +9,7 @@ import { EmptyState, Field, Modal, PButton, TextInput } from './ui'
 import { useTone } from './tone'
 import { cn } from '@/lib/utils'
 import { PageLoader } from '@/components/ui/Spinner'
+import { useConfirm } from '@/components/ui/ConfirmDialog'
 
 const todayIso = () => new Date().toISOString().slice(0, 10)
 const addDays = (iso: string, n: number) => {
@@ -107,8 +108,18 @@ function LinkBox({ ob, emp }: { ob: Onboarding; emp: Employee }) {
   const generate = useHrMutation(async (sendEmail: boolean) =>
     (await hrApi.post<{ url: string; expires_at: string; sent_to: string | null }>(`/api/hr/onboardings/${ob.id}/link`, { send_email: sendEmail })).data)
 
+  const confirm = useConfirm()
   const run = (sendEmail: boolean) => {
-    if (ob.has_link && !window.confirm('Se generará un link nuevo y el anterior dejará de funcionar. ¿Continuar?')) return
+    if (!ob.has_link) return doRun(sendEmail)
+    confirm({
+      title: '¿Generar un link nuevo?',
+      description: 'El link anterior dejará de funcionar.',
+      type: 'warning',
+      confirmLabel: sendEmail ? 'Generar y enviar' : 'Generar link',
+      onConfirm: () => doRun(sendEmail),
+    })
+  }
+  const doRun = (sendEmail: boolean) => {
     generate.mutate(sendEmail, {
       onSuccess: d => {
         setLink(d)
@@ -116,8 +127,21 @@ function LinkBox({ ob, emp }: { ob: Onboarding; emp: Employee }) {
       },
     })
   }
-  const copy = async () => {
-    try { await navigator.clipboard.writeText(link!.url); toast.success('Link copiado') } catch { toast.error('No se pudo copiar; selecciónalo y cópialo a mano') }
+  const copyText = async (url: string) => {
+    try { await navigator.clipboard.writeText(url); toast.success('Link copiado') } catch { toast.error('No se pudo copiar; selecciónalo y cópialo a mano') }
+  }
+  const copy = () => copyText(link!.url)
+  // Link vigente: se recupera del servidor sin regenerarlo
+  const [fetching, setFetching] = useState(false)
+  const copyCurrent = async () => {
+    setFetching(true)
+    try {
+      const { data } = await hrApi.get<{ url: string; expires_at: string }>(`/api/hr/onboardings/${ob.id}/link`)
+      setLink(data)
+      await copyText(data.url)
+    } catch (err) {
+      toast.error(apiError(err, 'No se pudo recuperar el link'))
+    } finally { setFetching(false) }
   }
 
   return (
@@ -132,6 +156,9 @@ function LinkBox({ ob, emp }: { ob: Onboarding; emp: Employee }) {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          {ob.has_link && ob.can_copy_link && !link && (
+            <PButton icon={Copy} loading={fetching} onClick={copyCurrent}>Copiar link</PButton>
+          )}
           <PButton variant="secondary" icon={Link2} loading={generate.isPending && !generate.variables} onClick={() => run(false)}>
             {ob.has_link ? 'Nuevo link' : 'Generar link'}
           </PButton>
@@ -147,7 +174,7 @@ function LinkBox({ ob, emp }: { ob: Onboarding; emp: Employee }) {
           <PButton icon={Copy} onClick={copy}>Copiar</PButton>
         </div>
       )}
-      {link && <p className={cn('text-xs', t.faint)}>Por seguridad el link completo solo se muestra ahora. Si lo pierdes, genera uno nuevo.</p>}
+      {link && !ob.can_copy_link && <p className={cn('text-xs', t.faint)}>Por seguridad el link completo solo se muestra ahora. Si lo pierdes, genera uno nuevo.</p>}
     </div>
   )
 }
@@ -168,11 +195,15 @@ function ItemRow({ ob, item, closed }: { ob: Onboarding; item: OnboardingItem; c
       window.open(data.url, '_blank', 'noopener')
     } catch (e) { toast.error(apiError(e, 'No se pudo descargar')) }
   }
-  const reject = () => {
-    const reason = window.prompt(`¿Por qué se rechaza "${item.title}"? El colaborador verá este motivo.`)
-    if (reason && reason.trim().length >= 3) act.mutate({ action: 'reject', reason: reason.trim() })
-    else if (reason !== null) toast.error('Escribe un motivo de al menos 3 caracteres')
-  }
+  const confirm = useConfirm()
+  const reject = () => confirm({
+    title: `¿Rechazar "${item.title}"?`,
+    description: 'El colaborador verá este motivo y podrá subir el documento de nuevo.',
+    type: 'danger',
+    confirmLabel: 'Rechazar',
+    input: { label: 'Motivo del rechazo', placeholder: 'Ej. el documento está borroso o vencido', required: true, minLength: 3 },
+    onConfirm: reason => act.mutate({ action: 'reject', reason }),
+  })
   const busy = act.isPending || upload.isPending
 
   return (
@@ -223,6 +254,7 @@ function ItemRow({ ob, item, closed }: { ob: Onboarding; item: OnboardingItem; c
 
 // ── Pestaña de la ficha ──────────────────────────────────────────────────────
 export function OnboardingPanel({ emp }: { emp: Employee }) {
+  const confirm = useConfirm()
   const t = useTone()
   const { data: ob, isLoading } = useEmployeeOnboarding(emp.id)
   const [starting, setStarting] = useState(false)
@@ -285,7 +317,14 @@ export function OnboardingPanel({ emp }: { emp: Employee }) {
       <div className="flex flex-wrap justify-end gap-2">
         {!closed ? <>
           <PButton variant="ghost" loading={cancel.isPending}
-            onClick={() => { if (window.confirm('¿Cancelar la vinculación? El link deja de funcionar; los documentos ya subidos se conservan.')) cancel.mutate(undefined) }}>
+            onClick={() => confirm({
+              title: '¿Cancelar la vinculación?',
+              description: 'El link deja de funcionar; los documentos ya subidos se conservan.',
+              type: 'warning',
+              confirmLabel: 'Cancelar proceso',
+              cancelLabel: 'Volver',
+              onConfirm: () => cancel.mutate(undefined),
+            })}>
             Cancelar proceso
           </PButton>
           <PButton icon={Check} disabled={ob.progress.percent < 100} loading={complete.isPending} onClick={() => complete.mutate(undefined)}

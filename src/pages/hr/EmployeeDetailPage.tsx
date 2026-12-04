@@ -19,6 +19,7 @@ import {
 import { cn } from '@/lib/utils'
 import { useTone } from '@/features/hr/tone'
 import { HrScope } from '@/features/hr/HrScope'
+import { useConfirm } from '@/components/ui/ConfirmDialog'
 
 type Tab = 'resumen' | 'vinculacion' | 'ausencias' | 'documentos' | 'historial'
 const TABS = [
@@ -233,6 +234,7 @@ function Absences({ emp }: { emp: Employee }) {
 }
 
 function Documents({ emp }: { emp: Employee }) {
+  const confirm = useConfirm()
   const employeeId = emp.id
   const t = useTone()
   const { data: docs = [], isLoading } = useEmployeeDocs(employeeId)
@@ -278,7 +280,7 @@ function Documents({ emp }: { emp: Employee }) {
                   <Download className="w-4 h-4" />
                 </button>
                 <button
-                  onClick={() => { if (window.confirm(`¿Eliminar "${d.title}"? No se puede deshacer.`)) remove.mutate(d.id) }}
+                  onClick={() => confirm({ title: `¿Eliminar "${d.title}"?`, description: 'No se puede deshacer.', confirmLabel: 'Eliminar', onConfirm: () => remove.mutate(d.id) })}
                   className={t.dangerBtn} title="Eliminar" aria-label={`Eliminar ${d.title}`}>
                   <Trash2 className="w-4 h-4" />
                 </button>

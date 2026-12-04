@@ -4,6 +4,7 @@ import { Sidebar } from './Sidebar'
 import { ConfirmProvider } from '../ui/ConfirmDialog'
 import { SiigoSyncWatcher } from './SiigoSyncWatcher'
 import { Menu } from 'lucide-react'
+import { FintoLogo } from '@/components/ui/FintoLogo'
 
 export function AppLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
@@ -40,12 +41,7 @@ export function AppLayout() {
             >
               <Menu className="w-5 h-5" />
             </button>
-            <div className="flex items-center gap-2">
-              <div className="w-6 h-6 rounded bg-primary-500 flex items-center justify-center">
-                <span className="text-white font-bold text-xs">F</span>
-              </div>
-              <span className="text-white font-semibold text-sm">Finto</span>
-            </div>
+            <FintoLogo variant="white" height={22} />
           </div>
 
           <main className="flex-1 overflow-y-auto">

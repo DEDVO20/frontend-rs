@@ -11,6 +11,7 @@ import { Avatar, Field, Modal, PButton, SelectInput, TextArea, TextInput } from 
 import { useTone } from './tone'
 import { cn } from '@/lib/utils'
 import { PageLoader } from '@/components/ui/Spinner'
+import { useConfirm } from '@/components/ui/ConfirmDialog'
 
 const todayIso = () => new Date().toISOString().slice(0, 10)
 const initialsOf = (c: { first_name: string; last_name: string }) => `${c.first_name[0] ?? ''}${c.last_name[0] ?? ''}`.toUpperCase()
@@ -228,6 +229,7 @@ function HireModal({ candidate, vacancy, onClose }: { candidate: Candidate; vaca
 
 // ── Ficha del candidato ──────────────────────────────────────────────────────
 export function CandidateModal({ candidateId, vacancy, onClose }: { candidateId: string; vacancy: Vacancy; onClose: () => void }) {
+  const confirm = useConfirm()
   const t = useTone()
   const { data: c, isLoading } = useCandidate(candidateId)
   const [note, setNote] = useState('')
@@ -252,9 +254,13 @@ export function CandidateModal({ candidateId, vacancy, onClose }: { candidateId:
   }
   const moveTo = (stage: Stage) => {
     if (stage === 'rejected') {
-      const reason = window.prompt('Motivo del descarte (opcional, solo lo ve el equipo):')
-      if (reason === null) return
-      patch.mutate({ stage, rejection_reason: reason.trim() || null })
+      confirm({
+        title: `¿Descartar a ${c ? fullName(c) : 'este candidato'}?`,
+        type: 'warning',
+        confirmLabel: 'Descartar',
+        input: { label: 'Motivo del descarte (opcional, solo lo ve el equipo)' },
+        onConfirm: reason => patch.mutate({ stage, rejection_reason: reason || null }),
+      })
     } else patch.mutate({ stage })
   }
 
@@ -360,7 +366,12 @@ export function CandidateModal({ candidateId, vacancy, onClose }: { candidateId:
             </div>
 
             {c.stage !== 'hired' && (
-              <button onClick={() => { if (window.confirm(`¿Eliminar a ${fullName(c)} y su hoja de vida? No se puede deshacer.`)) remove.mutate(undefined, { onSuccess: onClose }) }}
+              <button onClick={() => confirm({
+                title: `¿Eliminar a ${fullName(c)}?`,
+                description: 'Se borran sus datos y su hoja de vida. No se puede deshacer.',
+                confirmLabel: 'Eliminar',
+                onConfirm: () => remove.mutate(undefined, { onSuccess: onClose }),
+              })}
                 className="inline-flex items-center gap-1.5 text-xs text-red-500 hover:underline">
                 <Trash2 className="w-3.5 h-3.5" />Eliminar candidato y sus datos
               </button>

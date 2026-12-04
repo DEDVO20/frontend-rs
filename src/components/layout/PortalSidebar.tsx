@@ -1,8 +1,9 @@
-import { NavLink } from 'react-router-dom'
+import { NavLink, useLocation } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { cn } from '@/lib/utils'
 import { api } from '@/lib/api'
 import { useAuthStore } from '@/stores/authStore'
+import { SERVICE_AREAS, isServiceArea, type ServiceArea } from '@/lib/serviceAreas'
 import { FintoLogo } from '@/components/ui/FintoLogo'
 import { FintoIcon, type FintoIconName } from '@/components/ui/FintoIcon'
 import { LogOut, X } from 'lucide-react'
@@ -16,6 +17,8 @@ type Item = {
   /** Solo visible para estos roles (sin definir = todos) */
   roles?: string[]
   badgeKey?: string
+  /** Enlace filtrado por área (?area=…) */
+  area?: ServiceArea
 }
 
 type Group = { title: string; items: Item[] }
@@ -55,6 +58,13 @@ const HR_ITEMS: Item[] = [
   { to: '/app/hr/sst',       label: 'SG-SST',        icon: 'shield',   module: 'hr' },
 ]
 
+/** Menú propio de cada área contratada: sus tareas, solicitudes y documentos. */
+const areaItems = (area: ServiceArea): Item[] => [
+  { to: '/app/tasks',     label: 'Tareas',      icon: 'tareas',      area },
+  { to: '/app/requests',  label: 'Solicitudes', icon: 'solicitudes', area },
+  { to: '/app/documents', label: 'Documentos',  icon: 'documentos',  area },
+]
+
 const SYSTEM: Group = {
   title: 'Sistema',
   items: [{ to: '/', label: 'Finto Web', icon: 'finto-web', external: true }],
@@ -64,6 +74,20 @@ interface Props { onClose?: () => void }
 
 export function PortalSidebar({ onClose }: Props) {
   const { user, logout } = useAuthStore()
+  const location = useLocation()
+  const currentArea = new URLSearchParams(location.search).get('area')
+
+  // Áreas con al menos un servicio contratado
+  const { data: contractedAreas = [] } = useQuery({
+    queryKey: ['portal-areas', user?.companyId],
+    queryFn: async () => {
+      const { data } = await api.get<{ services?: { area?: string | null } | null }[]>(`/api/company-services/${user!.companyId}`)
+      const set = new Set((data ?? []).map(s => s.services?.area).filter(isServiceArea))
+      return SERVICE_AREAS.filter(a => set.has(a.id))
+    },
+    enabled: !!user?.companyId,
+    staleTime: 10 * 60_000,
+  })
 
   const { data: badges } = useQuery({
     queryKey: ['portal-badges'],
@@ -95,9 +119,16 @@ export function PortalSidebar({ onClose }: Props) {
   const moduleItems = MODULE_ITEMS.filter(i => !i.module || user?.modules?.includes(i.module))
   const hrItems = HR_ITEMS.filter(i => user?.role === 'admin' || user?.modules?.includes(i.module!))
   const byRole = (i: Item) => !i.roles || i.roles.includes(user?.role ?? '')
+  const areaGroups: Group[] = contractedAreas.map(a => ({
+    title: a.label,
+    // Gestión humana también agrupa las herramientas del módulo de RR. HH.
+    items: [...areaItems(a.id), ...(a.id === 'humana' ? hrItems : [])],
+  }))
+  const hasHumanArea = contractedAreas.some(a => a.id === 'humana')
   const groups: Group[] = [
     ...GROUPS.map(g => ({ ...g, items: g.items.filter(byRole) })),
-    ...(hrItems.length ? [{ title: 'Gestión humana', items: hrItems }] : []),
+    ...areaGroups,
+    ...(hrItems.length && !hasHumanArea ? [{ title: 'Gestión humana', items: hrItems }] : []),
     ...(moduleItems.length ? [{ title: 'Módulos', items: moduleItems }] : []),
     SYSTEM,
   ]
@@ -142,19 +173,24 @@ export function PortalSidebar({ onClose }: Props) {
                   )
                 }
 
+                // Tareas/Solicitudes/Documentos existen en el menú general y en cada área: se distinguen por ?area=
+                const sharedPath = ['/app/tasks', '/app/requests', '/app/documents'].includes(item.to)
+                const activeFor = (isActive: boolean) => sharedPath
+                  ? isActive && (item.area ?? null) === (isServiceArea(currentArea) ? currentArea : null)
+                  : isActive
                 return (
                   <NavLink
-                    key={item.to}
-                    to={item.to}
+                    key={item.to + (item.area ?? '')}
+                    to={item.area ? `${item.to}?area=${item.area}` : item.to}
                     onClick={onClose}
-                    className={({ isActive }) => cn(
+                    className={({ isActive: routeActive }) => { const isActive = activeFor(routeActive); return cn(
                       'flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors',
                       isActive
                         ? 'bg-cream-100 text-navy-900 shadow-sm'
                         : 'text-cream-100/80 hover:bg-white/10 hover:text-white',
-                    )}
+                    ) }}
                   >
-                    {({ isActive }) => (
+                    {({ isActive: routeActive }) => { const isActive = activeFor(routeActive); return (
                       <>
                         <FintoIcon name={item.icon} variant={isActive ? 'navy' : 'white'} size={22} />
                         <span className="flex-1">{item.label}</span>
@@ -164,7 +200,7 @@ export function PortalSidebar({ onClose }: Props) {
                           </span>
                         )}
                       </>
-                    )}
+                    ) }}
                   </NavLink>
                 )
               })}

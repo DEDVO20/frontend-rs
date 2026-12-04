@@ -4,6 +4,7 @@ import axios from 'axios'
 import { AlertCircle, Briefcase, CalendarDays, CheckCircle2, Loader2, MapPin, Paperclip } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { cn } from '@/lib/utils'
+import { PublicBrandHeader } from '@/components/layout/PublicBrandHeader'
 
 // Página pública de una vacante: cualquiera con el link ve la oferta y se postula
 // con su hoja de vida, sin crear cuenta.
@@ -47,13 +48,7 @@ export function JobPage() {
     <div className="min-h-screen bg-slate-50 py-8 px-4">
       <meta name="referrer" content="no-referrer" />
       <div className="max-w-2xl mx-auto space-y-5">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-primary-500 flex items-center justify-center"><span className="text-white font-bold">F</span></div>
-          <div>
-            <p className="text-sm font-semibold text-slate-900">{job?.company_name ?? 'Empleo'}</p>
-            <p className="text-xs text-slate-400">Trabaja con nosotros · con Finto</p>
-          </div>
-        </div>
+        <PublicBrandHeader title={job?.company_name ?? 'Empleo'} subtitle="Trabaja con nosotros" />
 
         {state === 'loading' && (
           <div className="bg-white rounded-2xl border border-slate-200 p-10 text-center"><Loader2 className="w-6 h-6 text-primary-500 animate-spin mx-auto" /></div>

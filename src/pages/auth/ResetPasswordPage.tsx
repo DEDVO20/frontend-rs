@@ -5,6 +5,7 @@ const BASE = import.meta.env.VITE_API_URL || ''
 import { Button } from '@/components/ui/Button'
 import { CheckCircle2, AlertCircle, Lock, Eye, EyeOff } from 'lucide-react'
 import { stripUrlSecrets } from '@/lib/utils'
+import { FintoLogo } from '@/components/ui/FintoLogo'
 
 /** Token de recuperación: ?token= (flujo propio) o #access_token=…&type=recovery (Supabase, heredado). */
 function readRecoveryToken(): string {
@@ -65,10 +66,7 @@ export function ResetPasswordPage() {
 
         {/* Logo */}
         <div className="text-center mb-8">
-          <div className="w-12 h-12 rounded-xl bg-primary-500 flex items-center justify-center mx-auto mb-3">
-            <span className="text-white font-bold text-lg">F</span>
-          </div>
-          <p className="text-sm text-slate-400">Finto</p>
+          <FintoLogo variant="navy" height={40} className="block mx-auto" />
         </div>
 
         <div className="bg-white rounded-2xl shadow-lg border border-slate-200 overflow-hidden">

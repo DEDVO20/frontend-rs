@@ -7,6 +7,7 @@ import { FintoIcon } from '@/components/ui/FintoIcon'
 import { TaskDrawer } from '@/pages/TasksPage'
 import { useAuthStore } from '@/stores/authStore'
 import { cn } from '@/lib/utils'
+import { SERVICE_AREA_LABELS, useAreaParam } from '@/lib/serviceAreas'
 import { Search, ChevronLeft, ChevronRight } from 'lucide-react'
 
 function fmtDate(d?: string) {
@@ -48,6 +49,7 @@ const PAGE_SIZE = 8
 
 export function ClientTasksPage() {
   const { user } = useAuthStore()
+  const area = useAreaParam()
   const [searchQ, setSearchQ] = useState('')
   const [statusFilter, setStatusFilter] = useState<StatusKey | ''>('')
   const [serviceFilter, setServiceFilter] = useState('')
@@ -60,10 +62,14 @@ export function ClientTasksPage() {
     staleTime: 30_000,
   })
 
-  const allTasks: any[] = Array.isArray(data) ? data : (data?.data ?? [])
+  // Menú por área: solo las tareas de los servicios de esa área
+  const allTasks: any[] = useMemo(() => {
+    const fetched: any[] = Array.isArray(data) ? data : (data?.data ?? [])
+    return area ? fetched.filter(t => t.services?.area === area) : fetched
+  }, [data, area])
   const today = new Date().toISOString().split('T')[0]!
 
-  const total = data?.total ?? allTasks.length
+  const total = area ? allTasks.length : (data?.total ?? allTasks.length)
   const overdue   = allTasks.filter(t => statusOf(t, today) === 'overdue').length
   const inProcess = allTasks.filter(t => statusOf(t, today) === 'in_progress').length
   const completed = allTasks.filter(t => statusOf(t, today) === 'done').length
@@ -95,7 +101,7 @@ export function ClientTasksPage() {
 
   return (
     <div className="flex flex-col h-full overflow-hidden">
-      <PortalTopBar title="Tareas" subtitle="Gestión de tareas" companyName={user?.full_name ?? 'Logo de la empresa'} />
+      <PortalTopBar title="Tareas" subtitle={area ? SERVICE_AREA_LABELS[area] : 'Gestión de tareas'} companyName={user?.full_name ?? 'Logo de la empresa'} />
 
       <div className="flex-1 overflow-y-auto px-5 md:px-8 pb-8 space-y-5">
 
@@ -154,7 +160,7 @@ export function ClientTasksPage() {
                 value={serviceFilter}
                 onChange={e => { setServiceFilter(e.target.value); setPage(1) }}
                 className="w-full px-4 py-2.5 text-sm rounded-xl bg-cream-50 dark:bg-navy-800 ring-1 ring-navy-900/10 dark:ring-white/10
-                           text-navy-900 dark:text-cream-100 focus:outline-none focus:ring-2 focus:ring-brand-400 [&>option]:text-navy-900"
+                           text-navy-900 dark:text-cream-100 focus:outline-none focus:ring-2 focus:ring-brand-400 [&>option]:bg-white [&>option]:text-navy-900 dark:[&>option]:bg-navy-900 dark:[&>option]:text-cream-100"
               >
                 <option value="">Todos los servicios</option>
                 {serviceNames.map(n => <option key={n} value={n}>{n}</option>)}

@@ -48,13 +48,13 @@ function Register({ onAdd }: { onAdd: () => void }) {
   const t = useTone()
   const [type, setType] = useState('')
   const [month, setMonth] = useState('')
-  const [status, setStatus] = useState('approved')
+  const [status, setStatus] = useState('active')
 
   const params: Record<string, string> = { status }
   if (type) params.type = type
   if (month) Object.assign(params, monthRange(month))
   const { data: rows = [], isLoading, error } = useTimeOff(params)
-  const filtered = !!type || !!month || status !== 'approved'
+  const filtered = !!type || !!month || status !== 'active'
 
   return (
     <div className="space-y-4">
@@ -65,12 +65,15 @@ function Register({ onAdd }: { onAdd: () => void }) {
         </SelectInput>
         <TextInput type="month" value={month} onChange={e => setMonth(e.target.value)} className="w-auto" aria-label="Filtrar por mes" />
         <SelectInput value={status} onChange={e => setStatus(e.target.value)} className="w-auto" aria-label="Filtrar por estado">
-          <option value="approved">Vigentes</option>
+          <option value="active">Vigentes y pendientes</option>
+          <option value="pending">Pendientes de aprobación</option>
+          <option value="approved">Aprobadas</option>
+          <option value="rejected">Rechazadas</option>
           <option value="cancelled">Anuladas</option>
           <option value="all">Todas</option>
         </SelectInput>
         {filtered && (
-          <button onClick={() => { setType(''); setMonth(''); setStatus('approved') }} className={cn('text-sm', t.link)}>Limpiar filtros</button>
+          <button onClick={() => { setType(''); setMonth(''); setStatus('active') }} className={cn('text-sm', t.link)}>Limpiar filtros</button>
         )}
       </div>
       {error ? <QueryError error={error} /> : (
@@ -118,6 +121,7 @@ function Balances() {
                   <td className={cn('px-4 py-3 whitespace-nowrap', t.muted)}>{fmtDays(r.scheduled)}</td>
                   <td className="px-4 py-3 whitespace-nowrap">
                     <span className={cn('font-semibold', r.balance < 0 ? 'text-red-600' : t.strong)}>{fmtDays(r.balance)}</span>
+                    {!!r.requested && <span className={cn('block text-xs', t.faint)}>{fmtDays(r.requested)} solicitadas</span>}
                     {r.pending_periods >= 2 && (
                       <span className={cn('ml-2 inline-flex px-2 py-0.5 text-xs font-medium rounded-full',
                         t.bo ? 'bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-600/20' : 'bg-gold-500/15 text-navy-900 dark:text-cream-100')}>

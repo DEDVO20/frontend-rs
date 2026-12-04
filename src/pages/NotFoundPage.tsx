@@ -3,6 +3,7 @@ import { useAuthStore } from '@/stores/authStore'
 import { Home, ArrowLeft } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { usePageMeta } from '@/lib/usePageMeta'
+import { FintoLogo } from '@/components/ui/FintoLogo'
 
 export function NotFoundPage() {
   usePageMeta({ title: 'Página no encontrada · Finto', noindex: true })
@@ -15,9 +16,7 @@ export function NotFoundPage() {
       <div className="text-center max-w-md">
 
         {/* Logo */}
-        <div className="w-12 h-12 rounded-xl bg-primary-500 flex items-center justify-center mx-auto mb-6">
-          <span className="text-white font-bold text-lg">F</span>
-        </div>
+        <FintoLogo variant="navy" height={36} className="block mx-auto mb-6" />
 
         {/* Imagen */}
         <img src="/not-found.png" alt="Página no encontrada" className="w-64 mx-auto mb-6" />

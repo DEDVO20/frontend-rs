@@ -593,7 +593,7 @@ function Input(props: React.InputHTMLAttributes<HTMLInputElement>) {
 }
 
 function Select({ children, ...props }: React.SelectHTMLAttributes<HTMLSelectElement> & { children: React.ReactNode }) {
-  return <select {...props} className={`${inputCls} appearance-none bg-[position:right_0.75rem_center] bg-no-repeat [&>option]:text-navy-900`}>{children}</select>
+  return <select {...props} className={`${inputCls} appearance-none bg-[position:right_0.75rem_center] bg-no-repeat [&>option]:bg-white [&>option]:text-navy-900 dark:[&>option]:bg-navy-900 dark:[&>option]:text-cream-100`}>{children}</select>
 }
 
 function Field({ label, children, className }: { label: string; children: React.ReactNode; className?: string }) {

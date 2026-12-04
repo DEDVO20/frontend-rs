@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Ban, CalendarDays, Download, Paperclip } from 'lucide-react'
+import { Ban, CalendarDays, Check, Download, Mail, Paperclip, X } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   TIME_OFF_HINTS, TIME_OFF_LABELS, apiError, fmtDate, fmtDays, fullName, hrApi,
@@ -10,6 +10,7 @@ import {
 import { EmptyState, Field, Modal, PButton, SelectInput, TextArea, TextInput } from './ui'
 import { useTone } from './tone'
 import { cn } from '@/lib/utils'
+import { useConfirm } from '@/components/ui/ConfirmDialog'
 
 const todayIso = () => new Date().toISOString().slice(0, 10)
 
@@ -18,6 +19,8 @@ function TimeOffStatus({ row }: { row: TimeOff }) {
   const t = useTone()
   const today = todayIso()
   const [label, tone] = row.status === 'cancelled' ? ['Anulada', 'gray']
+    : row.status === 'rejected' ? ['Rechazada', 'red']
+    : row.status === 'pending' ? ['Pendiente', 'amber']
     : row.start_date > today ? ['Programada', 'blue']
       : row.end_date >= today ? ['En curso', 'amber']
         : ['Finalizada', 'green']
@@ -27,10 +30,11 @@ function TimeOffStatus({ row }: { row: TimeOff }) {
       blue: 'bg-primary-50 text-primary-700 ring-primary-600/20',
       amber: 'bg-amber-50 text-amber-700 ring-amber-600/20',
       green: 'bg-emerald-50 text-emerald-700 ring-emerald-600/20',
+      red: 'bg-red-50 text-red-700 ring-red-600/20',
     }
     return <span className={cn('inline-flex px-2 py-0.5 text-xs font-medium rounded-full ring-1 ring-inset whitespace-nowrap', cls[tone])}>{label}</span>
   }
-  const dot: Record<string, string> = { gray: 'bg-navy-900/30', blue: 'bg-brand-500', amber: 'bg-gold-500', green: 'bg-emerald-500' }
+  const dot: Record<string, string> = { gray: 'bg-navy-900/30', blue: 'bg-brand-500', amber: 'bg-gold-500', green: 'bg-emerald-500', red: 'bg-red-500' }
   return (
     <span className={cn('inline-flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap', t.muted)}>
       <span className={cn('w-1.5 h-1.5 rounded-full', dot[tone])} />{label}
@@ -45,7 +49,13 @@ export function VacationSummary({ balance }: { balance: VacationBalance }) {
     { label: 'Causados', value: balance.accrued, hint: balance.suspended_days ? `${balance.suspended_days} días sin causar (licencias)` : 'A la fecha' },
     { label: 'Disfrutados', value: balance.taken },
     { label: 'Programados', value: balance.scheduled },
-    { label: 'Saldo disponible', value: balance.balance, strong: true, hint: balance.adjustment ? `Incluye ajuste de ${fmtDays(balance.adjustment)}` : undefined },
+    {
+      label: 'Saldo disponible', value: balance.balance, strong: true,
+      hint: [
+        balance.requested ? `${fmtDays(balance.requested)} solicitadas por aprobar` : '',
+        balance.adjustment ? `Incluye ajuste de ${fmtDays(balance.adjustment)}` : '',
+      ].filter(Boolean).join(' · ') || undefined,
+    },
   ]
   return (
     <div className="space-y-3">
@@ -75,6 +85,36 @@ export function TimeOffTable({ rows, showEmployee }: { rows: TimeOff[]; showEmpl
   const [uploadFor, setUploadFor] = useState<string | null>(null)
 
   const cancel = useHrMutation(async (id: string) => hrApi.post(`/api/hr/time-off/${id}/cancel`, {}), 'Ausencia anulada')
+  const approve = useHrMutation(async (id: string) => hrApi.post(`/api/hr/time-off/${id}/approve`, {}), 'Vacaciones aprobadas')
+  const reject = useHrMutation(async ({ id, note }: { id: string; note: string }) => hrApi.post(`/api/hr/time-off/${id}/reject`, { note }), 'Solicitud rechazada')
+  const resend = useHrMutation(async (id: string) =>
+    (await hrApi.post<{ sent_to: string }>(`/api/hr/time-off/${id}/send-approval`, {})).data)
+  const busy = approve.isPending || reject.isPending || resend.isPending
+
+  const confirm = useConfirm()
+  const onReject = (r: TimeOff) => confirm({
+    title: `¿Rechazar las vacaciones de ${r.employee ? fullName(r.employee) : 'el colaborador'}?`,
+    description: `Del ${fmtDate(r.start_date)} al ${fmtDate(r.end_date)}${r.approver ? `, en nombre de ${fullName(r.approver)}` : ''}.`,
+    type: 'danger',
+    confirmLabel: 'Rechazar',
+    input: { label: 'Motivo del rechazo', placeholder: 'Ej. coincide con el cierre de mes', required: true },
+    onConfirm: note => reject.mutate({ id: r.id, note }),
+  })
+  const onApprove = (r: TimeOff) => confirm({
+    title: '¿Aprobar estas vacaciones?',
+    description: `Del ${fmtDate(r.start_date)} al ${fmtDate(r.end_date)}${r.approver ? `, en nombre de ${fullName(r.approver)}` : ''}.`,
+    type: 'info',
+    confirmLabel: 'Aprobar',
+    onConfirm: () => approve.mutate(r.id),
+  })
+  const onCancel = (r: TimeOff, pending: boolean) => confirm({
+    title: `¿Anular ${TIME_OFF_LABELS[r.type].toLowerCase()}?`,
+    description: `Desde el ${fmtDate(r.start_date)}.${pending ? '' : ' Deja de contar en saldos e indicadores.'}`,
+    type: 'warning',
+    confirmLabel: 'Anular',
+    cancelLabel: 'Volver',
+    onConfirm: () => cancel.mutate(r.id),
+  })
   const upload = useHrMutation(async ({ id, file }: { id: string; file: File }) => {
     const fd = new FormData()
     fd.append('file', file)
@@ -103,7 +143,8 @@ export function TimeOffTable({ rows, showEmployee }: { rows: TimeOff[]; showEmpl
         <thead><tr className={t.thead}>{headers.map(h => <th key={h} className={t.th}>{h}</th>)}</tr></thead>
         <tbody>
           {rows.map(r => {
-            const cancelled = r.status === 'cancelled'
+            const cancelled = r.status === 'cancelled' || r.status === 'rejected'
+            const pending = r.status === 'pending'
             return (
               <tr key={r.id} className={cn('border-b last:border-0', t.divider, cancelled && 'opacity-60')}>
                 {showEmployee && (
@@ -114,7 +155,22 @@ export function TimeOffTable({ rows, showEmployee }: { rows: TimeOff[]; showEmpl
                 <td className={cn('px-4 py-3', t.body)}>
                   <p className={cn(cancelled && 'line-through')}>{TIME_OFF_LABELS[r.type]}</p>
                   {r.notes && <p className={cn('text-xs max-w-xs truncate', t.faint)} title={r.notes}>{r.notes}</p>}
-                  {cancelled && r.cancel_reason && <p className={cn('text-xs', t.faint)}>Anulada: {r.cancel_reason}</p>}
+                  {r.status === 'cancelled' && r.cancel_reason && <p className={cn('text-xs', t.faint)}>Anulada: {r.cancel_reason}</p>}
+                  {pending && (
+                    <p className={cn('text-xs', t.muted)}>
+                      {r.approver
+                        ? r.approval_sent_to
+                          ? `Esperando a ${fullName(r.approver)} · enviada a ${r.approval_sent_to}${r.approval_sent_at ? ` el ${fmtDate(r.approval_sent_at)}` : ''}`
+                          : `Esperando a ${fullName(r.approver)} (sin correo: apruébala aquí)`
+                        : 'Sin jefe directo: la aprueba Gestión Humana'}
+                    </p>
+                  )}
+                  {r.decided_by_name && r.status !== 'pending' && (
+                    <p className={cn('text-xs', t.faint)}>
+                      {r.status === 'rejected' ? 'Rechazada' : 'Aprobada'} por {r.decided_by_name}{r.decided_at ? ` el ${fmtDate(r.decided_at)}` : ''}
+                      {r.decision_note ? `: ${r.decision_note}` : ''}
+                    </p>
+                  )}
                 </td>
                 <td className={cn('px-4 py-3 whitespace-nowrap', t.muted)}>
                   {r.start_date === r.end_date ? fmtDate(r.start_date) : <>{fmtDate(r.start_date)} – {fmtDate(r.end_date)}</>}
@@ -138,10 +194,26 @@ export function TimeOffTable({ rows, showEmployee }: { rows: TimeOff[]; showEmpl
                     )}
                 </td>
                 <td className="px-4 py-3"><TimeOffStatus row={r} /></td>
-                <td className="px-4 py-3 text-right">
+                <td className="px-4 py-3 text-right whitespace-nowrap">
+                  {pending && <>
+                    <button className={cn('p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-500/10 disabled:opacity-50')} title="Aprobar" aria-label="Aprobar vacaciones"
+                      disabled={busy} onClick={() => onApprove(r)}>
+                      <Check className="w-4 h-4" />
+                    </button>
+                    <button className={cn('p-1.5 rounded-lg text-red-600 hover:bg-red-500/10 disabled:opacity-50')} title="Rechazar" aria-label="Rechazar vacaciones"
+                      disabled={busy} onClick={() => onReject(r)}>
+                      <X className="w-4 h-4" />
+                    </button>
+                    {r.approver?.email && (
+                      <button className={cn('p-1.5 rounded-lg hover:bg-black/5 disabled:opacity-50', t.muted)} title={`Reenviar a ${r.approver.email}`} aria-label="Reenviar solicitud al jefe"
+                        disabled={busy} onClick={() => resend.mutate(r.id, { onSuccess: d => toast.success(`Solicitud reenviada a ${d.sent_to}`) })}>
+                        <Mail className="w-4 h-4" />
+                      </button>
+                    )}
+                  </>}
                   {!cancelled && (
                     <button className={t.dangerBtn} title="Anular" aria-label="Anular ausencia"
-                      onClick={() => { if (window.confirm(`¿Anular ${TIME_OFF_LABELS[r.type].toLowerCase()} del ${fmtDate(r.start_date)}? Deja de contar en saldos e indicadores.`)) cancel.mutate(r.id) }}>
+                      onClick={() => onCancel(r, pending)}>
                       <Ban className="w-4 h-4" />
                     </button>
                   )}
@@ -184,16 +256,24 @@ export function TimeOffModal({ employeeId: fixedEmployee, onClose }: { employeeI
       }
     }
     return data
-  }, 'Ausencia registrada')
+  })
+  const selected = (people?.data ?? []).find(p => p.id === employeeId)
+  const isVacation = type === 'vacaciones'
+  const onSaved = (d: TimeOff) => {
+    if (d.status !== 'pending') toast.success('Ausencia registrada')
+    else if (d.approval_sent_to) toast.success(`Solicitud enviada a ${d.approval_sent_to} para aprobación`)
+    else toast.success('Solicitud registrada: queda pendiente de aprobación en Gestión Humana')
+    onClose()
+  }
 
   const invalidRange = !!start && !!end && end < start
   const remaining = balance && preview && type === 'vacaciones' ? balance.balance - preview.business_days : null
 
   return (
-    <Modal title="Registrar ausencia" onClose={onClose} footer={<>
+    <Modal title={isVacation ? 'Solicitar vacaciones' : 'Registrar ausencia'} onClose={onClose} footer={<>
       <PButton variant="secondary" onClick={onClose}>Cancelar</PButton>
       <PButton disabled={!employeeId || !start || !end || invalidRange || !!previewError} loading={save.isPending}
-        onClick={() => save.mutate(undefined, { onSuccess: onClose })}>Registrar</PButton>
+        onClick={() => save.mutate(undefined, { onSuccess: onSaved })}>{isVacation ? 'Enviar solicitud' : 'Registrar'}</PButton>
     </>}>
       <div className="space-y-4">
         {!fixedEmployee && (
@@ -232,6 +312,14 @@ export function TimeOffModal({ employeeId: fixedEmployee, onClose }: { employeeI
               </p>
             )}
           </div>
+        )}
+
+        {isVacation && employeeId && (
+          <p className={cn('text-xs rounded-xl px-4 py-2.5', t.softBg, t.muted)}>
+            {selected?.manager
+              ? <>Quedará <strong>pendiente</strong> hasta que {fullName(selected.manager)} (jefe directo) la apruebe desde el enlace que le llega al correo. También puedes aprobarla aquí en su nombre.</>
+              : <>El colaborador no tiene jefe directo: la solicitud quedará <strong>pendiente</strong> y la aprueba Gestión Humana.</>}
+          </p>
         )}
 
         <Field label="Observaciones (opcional)">

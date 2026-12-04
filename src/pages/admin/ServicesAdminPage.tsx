@@ -7,12 +7,13 @@ import { PageLoader } from '@/components/ui/Spinner'
 import { useConfirm } from '@/components/ui/ConfirmDialog'
 import { toast } from 'sonner'
 import type { LucideIcon } from 'lucide-react'
+import { SERVICE_AREAS, SERVICE_AREA_LABELS, type ServiceArea } from '@/lib/serviceAreas'
 import {
   Plus, Search, Pencil, X, Briefcase, Building2, Repeat,
   CheckCircle2, XCircle, Power, RotateCcw,
 } from 'lucide-react'
 
-type Service = { id: string; name: string; description: string | null; active: boolean }
+type Service = { id: string; name: string; description: string | null; active: boolean; area: ServiceArea | null }
 type Stats = Record<string, { companies: number; templates: number; active_templates: number }>
 
 type ApiError = { response?: { data?: { error?: string } } }
@@ -160,6 +161,7 @@ export function ServicesAdminPage() {
                           {s.description && <p className="text-xs text-slate-400 line-clamp-2">{s.description}</p>}
                           <div className="flex items-center gap-3 mt-1 text-xs text-slate-400">
                             <StatusLabel active={s.active} />
+                            {s.area && <span>{SERVICE_AREA_LABELS[s.area]}</span>}
                             <span>{st.companies} empresas</span>
                             <span>{st.active_templates} plantillas</span>
                           </div>
@@ -189,6 +191,7 @@ export function ServicesAdminPage() {
                           <td className="px-4 py-3">
                             <p className="font-medium text-slate-900">{s.name}</p>
                             {s.description && <p className="text-xs text-slate-400 truncate max-w-[420px]">{s.description}</p>}
+                            <p className="text-[11px] text-slate-400 mt-0.5">{s.area ? SERVICE_AREA_LABELS[s.area] : 'Sin área (no sale en los menús del cliente)'}</p>
                           </td>
                           <td className="px-4 py-3 text-xs text-slate-500">
                             <span className="inline-flex items-center gap-1"><Building2 className="w-3 h-3" /> {st.companies}</span>
@@ -281,12 +284,13 @@ function ServiceModal({ editing, onSaved, onClose }: { editing: Service | null; 
     name:        editing?.name ?? '',
     description: editing?.description ?? '',
     active:      editing?.active ?? true,
+    area:        (editing?.area ?? '') as ServiceArea | '',
   })
   const set = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) => setForm(p => ({ ...p, [k]: v }))
 
   const saveMut = useMutation({
     mutationFn: async () => {
-      const body = { name: form.name.trim(), description: form.description.trim() || null, active: form.active }
+      const body = { name: form.name.trim(), description: form.description.trim() || null, active: form.active, area: form.area || null }
       if (editing) await api.patch(`/api/services/${editing.id}`, body)
       else await api.post('/api/services', body)
     },
@@ -323,6 +327,15 @@ function ServiceModal({ editing, onSaved, onClose }: { editing: Service | null; 
             <textarea rows={4} value={form.description} onChange={e => set('description', e.target.value)} maxLength={1000}
               placeholder="Se muestra en el formulario de registro de empresas"
               className="w-full mt-1 text-sm border border-slate-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary-500 resize-none" />
+          </label>
+          <label className="block">
+            <span className="text-xs font-medium text-slate-500">Área</span>
+            <select value={form.area} onChange={e => set('area', e.target.value as ServiceArea | '')}
+              className="w-full mt-1 text-sm border border-slate-200 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-primary-500">
+              <option value="">Sin área</option>
+              {SERVICE_AREAS.map(a => <option key={a.id} value={a.id}>{a.label}</option>)}
+            </select>
+            <span className="block text-[11px] text-slate-400 mt-1">El cliente ve un menú por área con las tareas, solicitudes y documentos de sus servicios.</span>
           </label>
           <label className="flex items-center gap-2 cursor-pointer">
             <input type="checkbox" checked={form.active} onChange={e => set('active', e.target.checked)}
