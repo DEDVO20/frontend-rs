@@ -9,6 +9,7 @@ import {
   X, Phone, Mail, User, FileText, Handshake,
   ClipboardList, History, Plus, Calendar,
 } from 'lucide-react'
+import { DateInput } from '@/components/ui/date-input'
 
 const CHANNEL_LABELS: Record<string, string> = {
   phone: 'Teléfono', whatsapp: 'WhatsApp', email: 'Email', sms: 'SMS', manual: 'Manual',
@@ -401,7 +402,7 @@ export function DebtorDrawer({ id, onClose }: Props) {
                   <div className="grid grid-cols-2 gap-3">
                     <div>
                       <label className="block text-xs font-medium text-slate-500 mb-1">Fecha vencimiento</label>
-                      <input type="date" value={taskForm.due_date}
+                      <DateInput value={taskForm.due_date}
                         onChange={e => setTaskForm(p => ({ ...p, due_date: e.target.value }))}
                         className="w-full text-sm border border-slate-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary-500" />
                     </div>

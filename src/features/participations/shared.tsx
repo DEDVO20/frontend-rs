@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/Button'
 
 import { CheckCircle2, ChevronDown, Calendar, Edit2 } from 'lucide-react'
 import { MONTHS, type DateSel, fmtMoney, type CollectionTaxes } from './format'
+import { DateInput } from '@/components/ui/date-input'
 
 /** Selector de fecha unificado: Año + Mes (o rango de fechas), en un popover. */
 export function DateFilter({ value, onChange }: { value: DateSel; onChange: (v: DateSel) => void }) {
@@ -62,12 +63,12 @@ export function DateFilter({ value, onChange }: { value: DateSel; onChange: (v: 
               <div className="space-y-1.5">
                 <label className="flex items-center gap-2">
                   <span className="text-[10px] text-slate-400 w-10 shrink-0">Desde</span>
-                  <input type="date" value={from} max={to || undefined} onChange={e => onChange({ year: '', month: '', from: e.target.value, to })}
+                  <DateInput value={from} max={to || undefined} onChange={e => onChange({ year: '', month: '', from: e.target.value, to })}
                     className="flex-1 min-w-0 text-xs border border-slate-200 rounded-lg px-2 py-1.5 text-slate-600 focus:outline-none focus:ring-2 focus:ring-primary-500" />
                 </label>
                 <label className="flex items-center gap-2">
                   <span className="text-[10px] text-slate-400 w-10 shrink-0">Hasta</span>
-                  <input type="date" value={to} min={from || undefined} onChange={e => onChange({ year: '', month: '', from, to: e.target.value })}
+                  <DateInput value={to} min={from || undefined} onChange={e => onChange({ year: '', month: '', from, to: e.target.value })}
                     className="flex-1 min-w-0 text-xs border border-slate-200 rounded-lg px-2 py-1.5 text-slate-600 focus:outline-none focus:ring-2 focus:ring-primary-500" />
                 </label>
               </div>

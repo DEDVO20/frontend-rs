@@ -6,6 +6,7 @@ import { useConfirm } from '@/components/ui/ConfirmDialog'
 import { toast } from 'sonner'
 import { CalendarDays, ListChecks, Plus, Trash2, X } from 'lucide-react'
 import { PERIODICITY_LABELS } from './taxCalendar'
+import { DateInput } from '@/components/ui/date-input'
 
 const fmtDate = (d: string) => {
   const [y, m, day] = d.split('-')
@@ -32,11 +33,9 @@ function DeadlineRow({ d, mandatory, onDelete }: { d: any; mandatory: boolean; o
         <p className="text-xs font-medium text-slate-700 truncate" title={d.period_label}>{d.period_label}</p>
         {d.is_custom && <p className="text-[10px] text-slate-400">Fecha adicional</p>}
       </div>
-      <input
-        type="date"
-        key={d.id + (d.due_date ?? '')}
-        defaultValue={d.due_date ?? ''}
-        onBlur={ev => {
+      <DateInput
+        value={d.due_date ?? ''}
+        onChange={ev => {
           const v = ev.target.value || null
           if (v !== (d.due_date ?? null)) mut.mutate(v)
         }}
@@ -69,7 +68,7 @@ function AddDeadlineForm({ entryId, year, onDone }: { entryId: string; year: num
     <div className="flex flex-wrap items-center gap-2 rounded-lg border border-dashed border-primary-300 bg-primary-50/40 px-3 py-2">
       <input value={label} onChange={e => setLabel(e.target.value)} placeholder="Ej: Pago 2a cuota"
         className="flex-1 min-w-[160px] text-sm border border-slate-200 rounded-lg px-2 py-1 focus:outline-none focus:ring-2 focus:ring-primary-500" />
-      <input type="date" value={date} onChange={e => setDate(e.target.value)}
+      <DateInput value={date} onChange={e => setDate(e.target.value)}
         className="text-sm border border-slate-200 rounded-lg px-2 py-1 focus:outline-none focus:ring-2 focus:ring-primary-500" />
       <button disabled={label.trim().length < 2 || mut.isPending} onClick={() => mut.mutate()}
         className="text-xs font-medium px-3 py-1.5 rounded-lg bg-primary-600 text-white disabled:opacity-50">

@@ -10,6 +10,7 @@ import { PageLoader } from '@/components/ui/Spinner'
 import { useSiigoSyncStore } from '@/stores/siigoSyncStore'
 import { SiigoNotConnected, useSiigoBooks, type SiigoBooksInfo } from './siigoBooks'
 import { MonthPicker } from './MonthPicker'
+import { DateInput } from '@/components/ui/date-input'
 
 interface CollectionLine {
   voucher_id: string
@@ -252,11 +253,11 @@ export function SiigoCollectionsPanel({ canSync }: { canSync: boolean }) {
           )}
           <div>
             <label className="block text-[11px] font-medium text-slate-500 mb-1">Fecha desde</label>
-            <input type="date" value={startDate} onChange={e => { setStartDate(e.target.value); setPage(1) }} className={inputCls} />
+            <DateInput value={startDate} onChange={e => { setStartDate(e.target.value); setPage(1) }} className={inputCls} />
           </div>
           <div>
             <label className="block text-[11px] font-medium text-slate-500 mb-1">Fecha hasta</label>
-            <input type="date" value={endDate} onChange={e => { setEndDate(e.target.value); setPage(1) }} className={inputCls} />
+            <DateInput value={endDate} onChange={e => { setEndDate(e.target.value); setPage(1) }} className={inputCls} />
           </div>
         </div>
       </div>

@@ -12,6 +12,7 @@ import { toast } from 'sonner'
 import { useAuthStore } from '@/stores/authStore'
 import { useConfirm } from '@/components/ui/ConfirmDialog'
 import { SearchSelect } from '@/components/ui/SearchSelect'
+import { DateInput } from '@/components/ui/date-input'
 
 function fmtDate(d: string) {
   return new Date(d).toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' })
@@ -449,7 +450,7 @@ function NewTaskModal({ companies, services, onClose }: { companies: any[]; serv
           <div className="grid grid-cols-2 gap-3">
             <label className="block">
               <span className="text-xs font-medium text-slate-500">Fecha de vencimiento</span>
-              <input type="date" value={form.due_date} onChange={e => set('due_date', e.target.value)}
+              <DateInput value={form.due_date} onChange={e => set('due_date', e.target.value)}
                 className="w-full mt-1 text-sm border border-slate-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary-500" />
             </label>
             <label className="block">

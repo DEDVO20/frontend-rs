@@ -10,6 +10,7 @@ import { PageLoader } from '@/components/ui/Spinner'
 import { useAuthStore } from '@/stores/authStore'
 import { useSiigoSyncStore } from '@/stores/siigoSyncStore'
 import { SIIGO_INTERNAL_ROLES, useSiigoBooks } from './siigoBooks'
+import { DateInput } from '@/components/ui/date-input'
 
 type Kind = 'open' | 'sent' | 'won' | 'lost'
 
@@ -237,11 +238,11 @@ export function HubspotDealsPage() {
               </div>
               <div>
                 <label className="block text-[11px] font-medium text-slate-500 mb-1">Cierre desde</label>
-                <input type="date" value={startDate} max={endDate || undefined} onChange={e => { setStartDate(e.target.value); setPage(1) }} className={inputCls} />
+                <DateInput value={startDate} max={endDate || undefined} onChange={e => { setStartDate(e.target.value); setPage(1) }} className={inputCls} />
               </div>
               <div>
                 <label className="block text-[11px] font-medium text-slate-500 mb-1">Cierre hasta</label>
-                <input type="date" value={endDate} min={startDate || undefined} onChange={e => { setEndDate(e.target.value); setPage(1) }} className={inputCls} />
+                <DateInput value={endDate} min={startDate || undefined} onChange={e => { setEndDate(e.target.value); setPage(1) }} className={inputCls} />
               </div>
               <div>
                 <label className="block text-[11px] font-medium text-slate-500 mb-1">Buscar negocio o socio</label>

@@ -3,6 +3,7 @@ import { cn } from '@/lib/utils'
 import { fmtPeriod } from './format'
 import { MONTH_NAMES, toYmd, type PeriodFilter, type Preset } from './period'
 import { type ChartStyle, chartInputCls } from './style'
+import { DateInput } from '@/components/ui/date-input'
 
 /**
  * Barra del filtro de periodo sobre las gráficas: atajos, un mes concreto o un rango de fechas
@@ -76,10 +77,10 @@ export function PeriodFilterBar({ filter, style, children }: { filter: PeriodFil
           ) : (
             <>
               <label className={cn('text-xs', mutedCls)} htmlFor="period-from">Desde</label>
-              <input id="period-from" type="date" value={filter.dateFrom} max={filter.dateTo || today}
+              <DateInput id="period-from" value={filter.dateFrom} max={filter.dateTo || today}
                 onChange={e => filter.setDateFrom(e.target.value)} className={inputCls} />
               <label className={cn('text-xs', mutedCls)} htmlFor="period-to">Hasta</label>
-              <input id="period-to" type="date" value={filter.dateTo} min={filter.dateFrom || undefined}
+              <DateInput id="period-to" value={filter.dateTo} min={filter.dateFrom || undefined}
                 onChange={e => filter.setDateTo(e.target.value)} className={inputCls} />
               {filter.invalid && <span className="text-xs font-semibold text-red-500">«Desde» debe ser anterior a «Hasta»</span>}
             </>

@@ -12,6 +12,7 @@ import { AssignedDocsBalance, DetailField, DetailStage } from './shared'
 import { UnlinkSaleInvoiceModal, UnlinkPaymentModal, UnlinkEgressModal } from './UnlinkModals'
 import { ReallocatePaymentModal, LinkPaymentToInvoiceModal } from './PaymentLinkModals'
 import { AvailableDocumentsPicker } from './AvailableDocumentsPicker'
+import { DateInput } from '@/components/ui/date-input'
 
 export function ParticipationDetailModal({
   item: initialItem,
@@ -329,8 +330,8 @@ export function ParticipationDetailModal({
                 <div className="grid grid-cols-2 gap-2">
                   <div>
                     <label className="block text-[11px] font-semibold text-slate-500 mb-1">Fecha factura</label>
-                    <input
-                      type="date"
+                    <DateInput
+                     
                       value={editForm.finto_invoice_date ?? ''}
                       onChange={e => setEditForm(f => ({ ...f, finto_invoice_date: e.target.value }))}
                       className="w-full text-xs font-semibold px-2.5 py-1.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary-500"
@@ -456,8 +457,8 @@ export function ParticipationDetailModal({
                 <div className="grid grid-cols-2 gap-2">
                   <div>
                     <label className="block text-[11px] font-semibold text-slate-500 mb-1">Fecha de recaudo</label>
-                    <input
-                      type="date"
+                    <DateInput
+                     
                       value={editForm.cash_receipt_date ?? ''}
                       onChange={e => setEditForm(f => ({ ...f, cash_receipt_date: e.target.value }))}
                       className="w-full text-xs font-semibold px-2.5 py-1.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary-500"
@@ -594,8 +595,8 @@ export function ParticipationDetailModal({
                   </div>
                   <div>
                     <label className="block text-[11px] font-semibold text-slate-500 mb-1">Fecha factura tercero</label>
-                    <input
-                      type="date"
+                    <DateInput
+                     
                       value={editForm.third_party_invoice_date ?? ''}
                       onChange={e => setEditForm(f => ({ ...f, third_party_invoice_date: e.target.value }))}
                       className="w-full text-xs font-semibold px-2.5 py-1.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary-500"
@@ -628,8 +629,8 @@ export function ParticipationDetailModal({
                 <div className="grid grid-cols-2 gap-2">
                   <div className="col-start-2">
                     <label className="block text-[11px] font-semibold text-slate-500 mb-1">Fecha orden de pago</label>
-                    <input
-                      type="date"
+                    <DateInput
+                     
                       value={editForm.payment_order_date ?? ''}
                       onChange={e => setEditForm(f => ({ ...f, payment_order_date: e.target.value }))}
                       className="w-full text-xs font-semibold px-2.5 py-1.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary-500"
@@ -705,8 +706,8 @@ export function ParticipationDetailModal({
                 <div className="grid grid-cols-2 gap-2">
                   <div>
                     <label className="block text-[11px] font-semibold text-slate-500 mb-1">Fecha de pago</label>
-                    <input
-                      type="date"
+                    <DateInput
+                     
                       value={editForm.egress_voucher_date ?? ''}
                       onChange={e => setEditForm(f => ({ ...f, egress_voucher_date: e.target.value }))}
                       className="w-full text-xs font-semibold px-2.5 py-1.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-primary-500"

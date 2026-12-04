@@ -9,6 +9,7 @@ import { useEmailList } from '@/lib/useEmailList'
 import { Button } from '@/components/ui/Button'
 import { EmailListInput } from '@/components/ui/EmailListInput'
 import { fmtDateTime, type GoogleAdsConnection, type Thresholds } from './googleAdsTypes'
+import { DateInput } from '@/components/ui/date-input'
 
 const DEFAULTS: Thresholds = {
   ctr_min: 2, cpa_target: null, cpa_max: 45000, daily_budget: null, overspend_pct: 20, conversions_min: 1,
@@ -185,7 +186,7 @@ export function GoogleAdsConnectionPanel({ companyId, conn, canEdit }: { company
         <div className="grid gap-4 sm:grid-cols-2 mt-3">
           <div>
             <label className={labelCls} htmlFor="ga-learning">Aprendizaje de Smart Bidding hasta</label>
-            <input id="ga-learning" type="date" value={learningUntil} onChange={e => setLearningUntil(e.target.value)} disabled={!canEdit} className={inputCls} />
+            <DateInput id="ga-learning" value={learningUntil} onChange={e => setLearningUntil(e.target.value)} disabled={!canEdit} className={inputCls} />
             <p className="text-[11px] text-slate-400 mt-1">Mientras dure, el CPA alto y pocas conversiones no generan alertas.</p>
           </div>
         </div>

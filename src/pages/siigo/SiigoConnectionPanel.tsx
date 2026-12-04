@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/Button'
 import { PageLoader } from '@/components/ui/Spinner'
 import { useAuthStore } from '@/stores/authStore'
 import type { SiigoConnection } from './siigoBooks'
+import { DateInput } from '@/components/ui/date-input'
 
 const fmtDateTime = (d: string | null) => (d ? new Date(d).toLocaleString('es-CO') : '—')
 
@@ -146,7 +147,7 @@ export function SiigoConnectionPanel({ companyId }: { companyId: string }) {
         </div>
         <div>
           <label className="block text-xs font-semibold text-slate-600 mb-1">Recaudo desde</label>
-          <input type="date" value={collectionsStartDate} onChange={e => setCollectionsStartDate(e.target.value)} disabled={!canEdit} className={inputCls} />
+          <DateInput value={collectionsStartDate} onChange={e => setCollectionsStartDate(e.target.value)} disabled={!canEdit} className={inputCls} />
         </div>
       </div>
 

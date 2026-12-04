@@ -5,6 +5,7 @@ import { TopBar } from '@/components/layout/TopBar'
 import { PortalTopBar } from '@/components/layout/PortalTopBar'
 import { Button } from '@/components/ui/Button'
 import { useFieldCls, useIsBackOffice, useTone } from './tone'
+import { DateInput, MonthInput } from '@/components/ui/date-input'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Piezas visuales de Gestión Humana con DOS pieles, igual que el resto de la app:
@@ -96,7 +97,19 @@ export function Field({ label, error, hint, children, className }: {
 }
 
 export const TextInput = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(
-  ({ className, ...props }, ref) => <input ref={ref} className={cn(useFieldCls(), className)} {...props} />,
+  ({ className, ...props }, ref) => {
+    const fieldCls = useFieldCls()
+    // Fechas y meses: calendario de shadcn (React Aria) con el mismo estilo de campo
+    if (props.type === 'date' || props.type === 'month') {
+      const Picker = props.type === 'date' ? DateInput : MonthInput
+      return (
+        <Picker className={cn(fieldCls, className)} value={props.value as string | undefined} onChange={props.onChange}
+          min={props.min as string | undefined} max={props.max as string | undefined} disabled={props.disabled}
+          required={props.required} id={props.id} name={props.name} placeholder={props.placeholder} aria-label={props['aria-label']} />
+      )
+    }
+    return <input ref={ref} className={cn(fieldCls, className)} {...props} />
+  },
 )
 TextInput.displayName = 'TextInput'
 
