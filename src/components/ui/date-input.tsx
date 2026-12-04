@@ -64,8 +64,6 @@ export function DateInput({ value, onChange, min, max, disabled, required, id, n
   const emit = (v: string) => onChange?.(fakeEvent(v))
   const todayDate = today(getLocalTimeZone())
   const todayAllowed = (!minValue || todayDate.compare(minValue) >= 0) && (!maxValue || todayDate.compare(maxValue) <= 0)
-  // Fechas lejanas (p. ej. nacimiento): selectores de mes y año
-  const farAway = !!date && Math.abs(date.year - todayDate.year) > 2
 
   return (
     <>
@@ -90,7 +88,7 @@ export function DateInput({ value, onChange, min, max, disabled, required, id, n
               value={date}
               minValue={minValue}
               maxValue={maxValue}
-              captionLayout={farAway ? 'dropdown' : 'label'}
+              captionLayout="dropdown"
               onChange={d => { emit(d.toString()); setOpen(false) }}
             />
             <div className="flex items-center justify-between border-t border-navy-900/10 dark:border-white/10 px-3 py-2">
@@ -105,6 +103,14 @@ export function DateInput({ value, onChange, min, max, disabled, required, id, n
       <RequiredProxy value={value ?? ''} required={required} name={name} />
     </>
   )
+}
+
+/** Años para el selector de mes: de 60 atrás a 10 adelante (respetando min/max), incluido el que se ve */
+const yearOptions = (shown: number, min?: string, max?: string) => {
+  const now = new Date().getFullYear()
+  const from = Math.min(shown, Math.max(now - 60, min ? Number(min.slice(0, 4)) : -Infinity))
+  const to = Math.max(shown, Math.min(now + 10, max ? Number(max.slice(0, 4)) : Infinity))
+  return Array.from({ length: to - from + 1 }, (_, i) => to - i)
 }
 
 const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sept', 'oct', 'nov', 'dic']
@@ -148,7 +154,10 @@ export function MonthInput({ value, onChange, min, max, disabled, required, id, 
                 className="inline-flex size-8 items-center justify-center rounded-md text-navy-900/70 hover:bg-navy-900/5 dark:text-cream-100/70 dark:hover:bg-white/10">
                 <ChevronLeftIcon className="size-4" />
               </button>
-              <span className="text-sm font-semibold text-navy-900 dark:text-cream-100">{year}</span>
+              <select aria-label="Año" value={year} onChange={e => setYear(Number(e.target.value))}
+                className="h-8 rounded-md border-0 bg-transparent px-1.5 text-sm font-semibold text-navy-900 outline-none cursor-pointer hover:bg-navy-900/5 focus-visible:ring-2 focus-visible:ring-brand-400 dark:text-cream-100 dark:hover:bg-white/10 [&>option]:bg-white [&>option]:text-navy-900 dark:[&>option]:bg-navy-900 dark:[&>option]:text-cream-100">
+                {yearOptions(year, min, max).map(y => <option key={y} value={y}>{y}</option>)}
+              </select>
               <button type="button" aria-label="Año siguiente" onClick={() => setYear(y => y + 1)}
                 className="inline-flex size-8 items-center justify-center rounded-md text-navy-900/70 hover:bg-navy-900/5 dark:text-cream-100/70 dark:hover:bg-white/10">
                 <ChevronRightIcon className="size-4" />
