@@ -14,6 +14,7 @@ export const queryKeys = {
   hubspotConnection: ['hubspot-connection'],
   hubspotDeals: ['hubspot-deals'],
   hubspotReport: ['hubspot-report'],
+  hubspotExtended: ['hubspot-extended'],
   googleAds: ['google-ads'],
   googleAdsConnections: ['google-ads', 'connections'],
 } as const
@@ -23,5 +24,5 @@ export const syncQueryKeys = {
   collections: [queryKeys.siigoCollections, queryKeys.siigoCollectionsReport],
   trialBalance: [queryKeys.siigoTrialBalance, queryKeys.siigoTrialBalanceReport, queryKeys.siigoTrialBalanceTree],
   receivables: [queryKeys.siigoReceivables, queryKeys.siigoReceivablesReport],
-  hubspot: [queryKeys.hubspotDeals, queryKeys.hubspotReport],
+  hubspot: [queryKeys.hubspotDeals, queryKeys.hubspotReport, queryKeys.hubspotExtended],
 } as const

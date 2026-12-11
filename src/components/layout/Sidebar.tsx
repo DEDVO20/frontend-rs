@@ -56,6 +56,7 @@ const SECTIONS: { title: string; items: NavItem[] }[] = [
         to: '#siigo', label: 'Siigo', icon: FileText, children: [
           { to: '/app/siigo', label: 'Consultas', icon: FileText },
           { to: '/app/siigo-graficas', label: 'Gráficas', icon: LineChart },
+          { to: '/app/crm-avanzado', label: 'CRM avanzado', icon: LineChart },
         ],
       },
       { to: '/app/google-ads', label: 'Google Ads', icon: Megaphone, module: 'google_ads' },

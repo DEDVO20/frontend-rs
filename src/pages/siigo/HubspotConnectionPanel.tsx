@@ -15,6 +15,7 @@ interface HubspotConnection {
   company_id: string | null
   label: string
   active: boolean
+  extended: boolean
   has_token: boolean
   last_test_at: string | null
   last_test_ok: boolean | null
@@ -40,9 +41,11 @@ export function HubspotConnectionPanel({ companyId }: { companyId: string }) {
 
   const [token, setToken] = useState('')
   const [active, setActive] = useState(true)
+  const [extended, setExtended] = useState(false)
 
   useEffect(() => {
     setActive(conn?.active ?? true)
+    setExtended(conn?.extended ?? false)
     setToken('')
   }, [conn])
 
@@ -55,6 +58,7 @@ export function HubspotConnectionPanel({ companyId }: { companyId: string }) {
     mutationFn: async () => (await api.put(`/api/hubspot/connections/company/${companyId}`, {
       ...(token.trim() ? { token: token.trim() } : {}),
       active,
+      extended,
     })).data as HubspotConnection,
     onSuccess: () => {
       toast.success('Conexión de HubSpot guardada')
@@ -136,6 +140,17 @@ export function HubspotConnectionPanel({ companyId }: { companyId: string }) {
       <label className="flex items-center gap-2 text-sm text-slate-700">
         <input type="checkbox" checked={active} onChange={e => setActive(e.target.checked)} disabled={!canEdit} className="rounded" />
         Conexión activa (se sincroniza automáticamente cada día)
+      </label>
+
+      <label className="flex items-start gap-2 text-sm text-slate-700">
+        <input type="checkbox" checked={extended} onChange={e => setExtended(e.target.checked)} disabled={!canEdit} className="rounded mt-0.5" />
+        <span>
+          Tablero CRM avanzado (tickets, contactos, leads y actividades)
+          <span className="block text-[11px] text-slate-400">
+            La sync también trae esos registros y la empresa ve «CRM avanzado» en su menú. La private app necesita además
+            permisos de lectura de tickets, contactos, empresas, leads y actividades (llamadas, reuniones, tareas, correos y notas).
+          </span>
+        </span>
       </label>
 
       {canEdit && (

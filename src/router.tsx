@@ -40,6 +40,7 @@ const SiigoTrialBalancePage = lazy(() => import('@/pages/siigo/SiigoTrialBalance
 const SiigoChartsPage = lazy(() => import('@/pages/siigo/SiigoChartsPage').then(module => ({ default: module.SiigoChartsPage })))
 const SiigoReceivablesPage = lazy(() => import('@/pages/siigo/SiigoReceivablesPage').then(module => ({ default: module.SiigoReceivablesPage })))
 const GoogleAdsPage = lazy(() => import('@/pages/google-ads/GoogleAdsPage').then(module => ({ default: module.GoogleAdsPage })))
+const CrmAdvancedPage = lazy(() => import('@/pages/crm/CrmAdvancedPage').then(module => ({ default: module.CrmAdvancedPage })))
 const HubspotDealsPage = lazy(() => import('@/pages/siigo/HubspotDealsPage').then(module => ({ default: module.HubspotDealsPage })))
 const TaxProfilesPage = lazy(() => import('@/pages/tax/TaxProfilesPage').then(module => ({ default: module.TaxProfilesPage })))
 const ThirdPartiesPage = lazy(() => import('@/pages/tax/ThirdPartiesPage').then(module => ({ default: module.ThirdPartiesPage })))
@@ -180,6 +181,8 @@ const routes = [
           ],
         },
         { path: 'siigo-graficas', element: <SmartSiigoCharts /> },
+        // Tablero CRM avanzado (HubSpot): el backend responde enabled=false si la empresa no lo tiene activo
+        { path: 'crm-avanzado', element: guard({ module: 'siigo' }, <CrmAdvancedPage />) },
         { path: 'google-ads',   element: guard({ module: 'google_ads' }, <GoogleAdsPage />) },
         // Gestión humana (portal del cliente)
         { path: 'hr', element: <Navigate to="/app/hr/employees" replace /> },

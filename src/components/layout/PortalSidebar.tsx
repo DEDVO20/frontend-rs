@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { cn } from '@/lib/utils'
 import { api } from '@/lib/api'
 import { useAuthStore } from '@/stores/authStore'
+import { useCrmAdvancedEnabled } from '@/features/hubspot/extended'
 import { SERVICE_AREAS, isServiceArea, type ServiceArea } from '@/lib/serviceAreas'
 import { FintoLogo } from '@/components/ui/FintoLogo'
 import { FintoIcon, type FintoIconName } from '@/components/ui/FintoIcon'
@@ -132,7 +133,12 @@ export function PortalSidebar({ onClose, onCollapse }: Props) {
     refetchInterval: 120_000,
   })
 
-  const moduleItems = MODULE_ITEMS.filter(i => !i.module || user?.modules?.includes(i.module))
+  // CRM avanzado: solo empresas con el tablero activo en su conexión de HubSpot
+  const crmAdvanced = useCrmAdvancedEnabled()
+  const moduleItems = [
+    ...(crmAdvanced ? [{ to: '/app/crm-avanzado', label: 'CRM avanzado', icon: 'analytics' as const }] : []),
+    ...MODULE_ITEMS.filter(i => !i.module || user?.modules?.includes(i.module)),
+  ]
   const hrItems = HR_ITEMS.filter(i => user?.role === 'admin' || user?.modules?.includes(i.module!))
   const byRole = (i: Item) => !i.roles || i.roles.includes(user?.role ?? '')
   const areaGroups: Group[] = contractedAreas.map(a => ({
