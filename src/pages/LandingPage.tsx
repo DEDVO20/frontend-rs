@@ -20,9 +20,9 @@ import mockupHero from '@/assets/finto/images/mockup-hero.webp'
 // Cotizador en línea (ContactFormModal) oculto por ahora; true para volver a mostrarlo
 const QUOTE_FORM_ENABLED = false
 
-// Destino de los botones de diagnóstico. Vacío por ahora: el botón se muestra
-// pero no navega. Poner aquí la URL (agenda, WhatsApp o formulario) cuando se defina.
-const DIAGNOSTIC_HREF = ''
+// Destino de los botones de diagnóstico: por ahora el WhatsApp de Finto con un mensaje listo.
+// Cambiar por la URL de la agenda o del formulario cuando se defina. Vacío = el botón no navega.
+const DIAGNOSTIC_HREF = `https://wa.me/573102170905?text=${encodeURIComponent('Hola, quiero agendar un diagnóstico empresarial con Finto.')}`
 
 const NAV_LINKS = [
   { label: 'Transformación', href: '#transformacion' },
