@@ -5,7 +5,7 @@ import { toast } from 'sonner'
 import { Bar, CartesianGrid, ComposedChart, Line, Tooltip, XAxis, YAxis } from 'recharts'
 import {
   AlertTriangle, ArrowDownRight, ArrowUpRight, BarChart3, Bot, Building2, CheckCircle2, ChevronRight, CircleDollarSign,
-  Clock, FileText, History, Info, KeyRound, Lightbulb, Link2, Megaphone, MessageCircle, MousePointerClick, Percent,
+  Clock, FileText, History, Info, KeyRound, Lightbulb, Link2, MessageCircle, MousePointerClick, Percent,
   Phone, Play, Settings2, Sparkles, Target, TrendingUp, XCircle,
 } from 'lucide-react'
 import { api } from '@/lib/api'
@@ -17,6 +17,8 @@ import { Button } from '@/components/ui/Button'
 import { Card, CardBody } from '@/components/ui/Card'
 import { ChartContainer } from '@/components/ui/ChartContainer'
 import { SearchSelect } from '@/components/ui/SearchSelect'
+import { TopBar } from '@/components/layout/TopBar'
+import { PortalTopBar } from '@/components/layout/PortalTopBar'
 import { GoogleAdsConnectionPanel } from './GoogleAdsConnectionPanel'
 import { GoogleAdsAppPanel } from './GoogleAdsAppPanel'
 import {
@@ -116,40 +118,36 @@ export function GoogleAdsPage() {
   const goConfig = () => setTab('config')
 
   return (
-    <div className="space-y-6">
-      {/* Encabezado */}
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-xl bg-primary-600 flex items-center justify-center shadow-sm shadow-primary-600/30">
-            <Megaphone className="w-5 h-5 text-white" />
+    <div className="flex flex-col h-full overflow-hidden">
+      {isInternal ? (
+        <TopBar title="Campañas Google Ads" subtitle="Monitoreo diario con diagnóstico inteligente" />
+      ) : (
+        <PortalTopBar title="Campañas Google Ads" subtitle="El rendimiento de tus campañas, revisado cada mañana" companyName={conn?.label ?? 'Mi empresa'} />
+      )}
+
+      <div className="flex-1 overflow-y-auto">
+      <div className="max-w-7xl mx-auto p-4 md:p-6 space-y-5 md:space-y-6">
+      {isInternal && (
+        <div className="flex flex-col sm:flex-row sm:items-end gap-3">
+          <div className="w-full sm:w-80">
+            <SearchSelect
+              label="Empresa"
+              value={companyId}
+              onChange={v => { setParams(v ? { companyId: v } : {}); setSelectedReportId(null); setTab('report') }}
+              options={companyOptions}
+              placeholder="Elige una empresa"
+            />
           </div>
-          <div>
-            <h1 className="text-2xl font-bold text-slate-900 leading-tight">Campañas Google Ads</h1>
-            <p className="text-sm text-slate-500">Monitoreo diario con diagnóstico inteligente</p>
-          </div>
+          {canEdit && (
+            <Button className="sm:ml-auto" variant={showApp ? 'primary' : 'secondary'} onClick={() => setShowApp(v => !v)} title="Credenciales de la app de Google (una sola vez para todas las empresas)">
+              <KeyRound className="w-4 h-4" /> App de Google
+            </Button>
+          )}
         </div>
-        {isInternal && (
-          <div className="flex flex-wrap items-end gap-2 w-full sm:w-auto">
-            <div className="w-full sm:w-80">
-              <SearchSelect
-                label="Empresa"
-                value={companyId}
-                onChange={v => { setParams(v ? { companyId: v } : {}); setSelectedReportId(null); setTab('report') }}
-                options={companyOptions}
-                placeholder="Elige una empresa"
-              />
-            </div>
-            {canEdit && (
-              <Button variant={showApp ? 'primary' : 'secondary'} onClick={() => setShowApp(v => !v)} title="Credenciales de la app de Google (una sola vez para todas las empresas)">
-                <KeyRound className="w-4 h-4" /> App de Google
-              </Button>
-            )}
-          </div>
-        )}
-      </div>
+      )}
 
       {showApp && canEdit && (
-        <Card><CardBody className="py-6"><GoogleAdsAppPanel canEdit={canEdit} /></CardBody></Card>
+        <Card><CardBody className="p-4 sm:p-6"><GoogleAdsAppPanel canEdit={canEdit} /></CardBody></Card>
       )}
 
       {isInternal && !companyId ? (
@@ -166,12 +164,12 @@ export function GoogleAdsPage() {
           {conn && <AccountStrip conn={conn} />}
 
           {isInternal && (
-            <div className="inline-flex p-1 rounded-xl bg-slate-100 gap-1">
+            <div className="flex sm:inline-flex w-full sm:w-auto p-1 rounded-xl bg-slate-100 gap-1">
               {([['report', 'Informe', BarChart3], ['config', 'Configuración', Settings2]] as const).map(([key, label, Icon]) => (
                 <button
                   key={key}
                   onClick={() => setTab(key)}
-                  className={cn('flex items-center gap-1.5 px-4 py-1.5 text-sm font-medium rounded-lg transition-colors',
+                  className={cn('flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-4 py-1.5 text-sm font-medium rounded-lg transition-colors',
                     tab === key ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700')}
                 >
                   <Icon className="w-4 h-4" /> {label}
@@ -211,7 +209,7 @@ export function GoogleAdsPage() {
                   </div>
                 )}
                 {isInternal && (
-                  <div className="ml-auto flex items-center gap-3">
+                  <div className="w-full sm:w-auto sm:ml-auto flex items-center justify-between sm:justify-end gap-3">
                     <label className="flex items-center gap-1.5 text-sm text-slate-600 select-none">
                       <input type="checkbox" className="rounded" checked={notify} onChange={e => setNotify(e.target.checked)} /> Enviar notificaciones
                     </label>
@@ -251,6 +249,8 @@ export function GoogleAdsPage() {
           )}
         </>
       )}
+      </div>
+      </div>
     </div>
   )
 }
@@ -278,11 +278,11 @@ function ReportSkeleton() {
   return (
     <div className="space-y-6 animate-pulse" aria-label="Cargando informe">
       <div className="h-36 rounded-xl bg-slate-100" />
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="grid gap-3 md:gap-4 grid-cols-2 md:grid-cols-3 xl:grid-cols-5">
         {Array.from({ length: 5 }).map((_, i) => <div key={i} className="h-28 rounded-xl bg-slate-100" />)}
       </div>
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className="h-80 rounded-xl bg-slate-100 lg:col-span-2" />
+      <div className="grid gap-5 md:gap-6 xl:grid-cols-3">
+        <div className="h-80 rounded-xl bg-slate-100 xl:col-span-2" />
         <div className="h-80 rounded-xl bg-slate-100" />
       </div>
     </div>
@@ -293,13 +293,13 @@ function ReportSkeleton() {
 function AccountStrip({ conn }: { conn: GoogleAdsConnection }) {
   const tested = conn.last_test_ok
   return (
-    <div className="flex flex-wrap items-center gap-x-5 gap-y-2 px-4 py-3 rounded-xl border border-slate-200 bg-white text-sm">
-      <span className="flex items-center gap-2 font-medium text-slate-800">
+    <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 px-4 py-3 rounded-xl border border-slate-200 bg-white text-sm">
+      <span className="flex flex-wrap items-center gap-x-2 font-medium text-slate-800">
         <span className={cn('w-2 h-2 rounded-full', !conn.active ? 'bg-slate-300' : tested === false ? 'bg-red-500' : tested ? 'bg-emerald-500' : 'bg-amber-400')} />
-        {conn.customer_id ? `Cuenta ${fmtCustomerId(conn.customer_id)}` : 'Cuenta sin elegir'}
-        {conn.login_customer_id && <span className="font-normal text-slate-400">vía MCC {fmtCustomerId(conn.login_customer_id)}</span>}
+        <span className="whitespace-nowrap">{conn.customer_id ? `Cuenta ${fmtCustomerId(conn.customer_id)}` : 'Cuenta sin elegir'}</span>
+        {conn.login_customer_id && <span className="font-normal text-slate-400 whitespace-nowrap">vía MCC {fmtCustomerId(conn.login_customer_id)}</span>}
       </span>
-      {conn.oauth_email && <span className="text-slate-500">Autorizada por {conn.oauth_email}</span>}
+      {conn.oauth_email && <span className="text-slate-500 truncate max-w-full">Autorizada por {conn.oauth_email}</span>}
       <span className="text-slate-500">
         {!conn.active ? 'Inactiva' : tested === false ? 'Última prueba fallida' : tested ? 'Conexión verificada' : 'Sin probar'}
       </span>
@@ -325,12 +325,12 @@ function KpiTile({ icon: Icon, tone, label, value, delta, inverse, sub }: {
   icon: typeof Info; tone: string; label: string; value: string; delta: number | null | undefined; inverse?: boolean; sub: string
 }) {
   return (
-    <div className="bg-white border border-slate-200 rounded-xl p-4 flex flex-col gap-2">
+    <div className="bg-white border border-slate-200 rounded-xl p-3.5 sm:p-4 flex flex-col gap-2 min-w-0">
       <div className="flex items-center justify-between">
         <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">{label}</span>
-        <span className={cn('w-8 h-8 rounded-lg flex items-center justify-center', tone)}><Icon className="w-4 h-4" /></span>
+        <span className={cn('w-8 h-8 rounded-lg flex items-center justify-center shrink-0', tone)}><Icon className="w-4 h-4" /></span>
       </div>
-      <p className="text-2xl font-bold text-slate-900 tabular-nums leading-none">{value}</p>
+      <p className="text-xl sm:text-2xl font-bold text-slate-900 tabular-nums leading-none truncate" title={value}>{value}</p>
       <Delta value={delta} inverse={inverse} />
       <p className="text-[11px] text-slate-400 leading-snug">{sub}</p>
     </div>
@@ -346,23 +346,23 @@ function DiagnosisCard({ report }: { report: GoogleAdsReport }) {
 
   return (
     <div className={cn('rounded-xl border bg-white overflow-hidden', st.border)}>
-      <div className={cn('flex flex-wrap items-center gap-3 px-5 py-3 border-b', st.soft, st.border)}>
+      <div className={cn('flex flex-wrap items-center gap-x-3 gap-y-2 px-4 sm:px-5 py-3 border-b', st.soft, st.border)}>
         <StatusIcon className={cn('w-5 h-5', st.text)} />
         <span className={cn('font-semibold', st.text)}>{HEALTH_LABEL[health]}</span>
         <span className="flex items-center gap-1.5 text-xs text-slate-500"><Bot className="w-3.5 h-3.5" /> Diagnóstico IA</span>
         {counts && (
-          <span className="ml-auto flex items-center gap-3 text-xs text-slate-600">
+          <span className="w-full sm:w-auto sm:ml-auto flex flex-wrap items-center gap-3 text-xs text-slate-600">
             {(['critical', 'attention', 'ok'] as const).map(h => (
               <span key={h} className="flex items-center gap-1"><span className={cn('w-2 h-2 rounded-full', HEALTH_STYLE[h].dot)} />{counts[h] ?? 0} {HEALTH_LABEL[h].toLowerCase()}</span>
             ))}
           </span>
         )}
       </div>
-      <div className="p-5 space-y-4 text-sm text-slate-700">
+      <div className="p-4 sm:p-5 space-y-4 text-sm text-slate-700">
         {dx ? (
           <>
             <div>
-              <p className="text-lg font-semibold text-slate-900 leading-snug">{dx.titular}</p>
+              <p className="text-base sm:text-lg font-semibold text-slate-900 leading-snug">{dx.titular}</p>
               <p className="mt-1.5 leading-relaxed">{dx.resumen}</p>
             </div>
             <div className={cn('grid gap-3', dx.alertas.length > 0 && 'md:grid-cols-2')}>
@@ -407,7 +407,7 @@ function ChartTooltip({ active, payload, label }: any) {
 function SectionCard({ title, icon: Icon, right, children, className }: { title: string; icon?: typeof Info; right?: React.ReactNode; children: React.ReactNode; className?: string }) {
   return (
     <div className={cn('rounded-xl border border-slate-200 bg-white', className)}>
-      <div className="flex items-center gap-2 px-5 py-3.5 border-b border-slate-100">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 px-4 sm:px-5 py-3.5 border-b border-slate-100">
         {Icon && <Icon className="w-4 h-4 text-slate-400" />}
         <h2 className="font-semibold text-slate-800">{title}</h2>
         {right && <div className="ml-auto">{right}</div>}
@@ -434,7 +434,7 @@ function ReportView({ report, daily }: { report: GoogleAdsReport; daily: Record<
     <div className="space-y-6">
       <DiagnosisCard report={report} />
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="grid gap-3 md:gap-4 grid-cols-2 md:grid-cols-3 xl:grid-cols-5">
         <KpiTile icon={CircleDollarSign} tone="bg-slate-100 text-slate-600" label="Gasto (7 d)" value={money(s.current.cost)} delta={s.change.cost} inverse
           sub={budgetPct !== null ? `${money(s.avg_daily_cost)}/día · ${budgetPct}% del presupuesto` : `${money(s.avg_daily_cost)}/día`} />
         <KpiTile icon={MousePointerClick} tone="bg-blue-50 text-blue-600" label="Clics" value={s.current.clicks.toLocaleString('es-CO')} delta={s.change.clicks} sub={`CPC ${money(s.current.cpc)}`} />
@@ -443,21 +443,21 @@ function ReportView({ report, daily }: { report: GoogleAdsReport; daily: Record<
         <KpiTile icon={TrendingUp} tone="bg-amber-50 text-amber-600" label="Costo por conv." value={s.current.conversions ? money(s.current.cpa) : '—'} delta={s.change.cpa} inverse sub="CPA" />
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="grid gap-5 md:gap-6 xl:grid-cols-3">
         <SectionCard
           title="Últimos 30 días"
           icon={BarChart3}
-          className="lg:col-span-2"
+          className="xl:col-span-2"
           right={daily.length > 0 && (
-            <div className="flex items-center gap-4 text-xs text-slate-500">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
               <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-sm" style={{ background: COST_COLOR }} /> Gasto {money(totals30.cost)}</span>
               <span className="flex items-center gap-1.5"><span className="w-2.5 h-0.5 rounded" style={{ background: CONV_COLOR }} /> Conversiones {Math.round(totals30.conv * 10) / 10}</span>
             </div>
           )}
         >
-          <div className="p-4">
+          <div className="p-2 sm:p-4">
             {daily.length === 0 ? <p className="py-16 text-center text-sm text-slate-500">Sin datos guardados todavía.</p> : (
-              <div className="h-72">
+              <div className="h-60 sm:h-72">
                 <ChartContainer width="100%" height="100%">
                   <ComposedChart data={daily} margin={{ top: 8, right: 4, left: 0, bottom: 0 }}>
                     <CartesianGrid stroke="#f1f5f9" vertical={false} />
@@ -475,7 +475,7 @@ function ReportView({ report, daily }: { report: GoogleAdsReport; daily: Record<
         </SectionCard>
 
         <SectionCard title="Conversiones" icon={Target} right={<span className="text-xs text-slate-500 whitespace-nowrap">{s.conversions.total} · 7 días</span>}>
-          <div className="p-5 space-y-4 text-sm">
+          <div className="p-4 sm:p-5 space-y-4 text-sm">
             {s.conversions.total > 0 && (
               <div className="flex h-2.5 rounded-full overflow-hidden bg-slate-100">
                 {convTypes.filter(t => t.value > 0).map(t => (
@@ -542,7 +542,7 @@ function FindingsCard({ findings }: { findings: Finding[] }) {
         {findings.map((f, i) => {
           const st = SEVERITY_STYLE[f.severity]
           return (
-            <div key={i} className="flex items-start gap-3 px-5 py-3 text-sm">
+            <div key={i} className="flex items-start gap-3 px-4 sm:px-5 py-3 text-sm">
               <span className={cn('w-7 h-7 rounded-lg flex items-center justify-center shrink-0', st.tone)}><st.icon className="w-4 h-4" /></span>
               <div className="min-w-0">
                 <p className="text-slate-700"><span className="font-semibold text-slate-900">{f.entity}</span> · {f.message}</p>
@@ -583,10 +583,10 @@ function MetricsTable({ title, rows }: { title: string; rows: MetricRow[] }) {
   return (
     <SectionCard title={title} right={<span className="text-xs text-slate-400">{rows.length} · últimos 7 días</span>}>
       <div className="overflow-x-auto">
-        <table className="w-full text-sm">
+        <table className="w-full min-w-[640px] text-sm">
           <thead>
             <tr className="text-[11px] uppercase tracking-wider text-slate-400 border-b border-slate-100">
-              <th className="px-5 py-2.5 text-left font-semibold">Nombre</th>
+              <th className="px-4 sm:px-5 py-2.5 text-left font-semibold">Nombre</th>
               {cols.map(c => (
                 <th key={c.key} className="px-4 py-2.5 text-right font-semibold">
                   <button onClick={() => setSortKey(c.key)} className={cn('hover:text-slate-700', sortKey === c.key && 'text-slate-800')}>
@@ -599,7 +599,7 @@ function MetricsTable({ title, rows }: { title: string; rows: MetricRow[] }) {
           <tbody className="divide-y divide-slate-50">
             {sorted.map(r => (
               <tr key={r.key} className="hover:bg-slate-50/70">
-                <td className="px-5 py-2.5">
+                <td className="px-4 sm:px-5 py-2.5">
                   <div className="flex items-start gap-2.5">
                     <span className={cn('mt-1.5 w-2 h-2 rounded-full shrink-0', HEALTH_STYLE[r.health].dot)} title={HEALTH_LABEL[r.health]} />
                     <div className="min-w-0">
@@ -617,7 +617,7 @@ function MetricsTable({ title, rows }: { title: string; rows: MetricRow[] }) {
           {rows.length > 1 && (
             <tfoot>
               <tr className="border-t border-slate-200 bg-slate-50/60 font-semibold text-slate-800">
-                <td className="px-5 py-2.5">Total</td>
+                <td className="px-4 sm:px-5 py-2.5">Total</td>
                 {cols.map(c => <td key={c.key} className="px-4 py-2.5 text-right tabular-nums">{cell(total, c.key)}</td>)}
               </tr>
             </tfoot>
@@ -640,17 +640,17 @@ function HistoryCard({ reports, selectedId, onSelect }: { reports: GoogleAdsRepo
               key={r.id}
               disabled={r.status !== 'completed'}
               onClick={() => onSelect(r.id)}
-              className={cn('w-full flex items-center gap-3 px-5 py-2.5 text-left text-sm transition-colors hover:bg-slate-50 disabled:cursor-default disabled:hover:bg-transparent',
+              className={cn('w-full flex items-center gap-3 px-4 sm:px-5 py-2.5 text-left text-sm transition-colors hover:bg-slate-50 disabled:cursor-default disabled:hover:bg-transparent',
                 selectedId === r.id && 'bg-primary-50/70 hover:bg-primary-50')}
             >
               <span className={cn('w-2 h-2 rounded-full shrink-0',
                 health ? HEALTH_STYLE[health].dot : r.status === 'running' ? 'bg-blue-500 animate-pulse' : 'bg-red-500')} />
-              <span className="w-44 shrink-0 text-slate-500 tabular-nums">{fmtDateTime(r.started_at)}</span>
+              <span className="sm:w-44 shrink-0 text-slate-500 tabular-nums text-xs sm:text-sm">{fmtDateTime(r.started_at)}</span>
               {health
                 ? <Badge label={HEALTH_LABEL[health]} color={HEALTH_COLOR[health]} />
                 : <Badge label={r.status === 'running' ? 'En curso' : 'Falló'} color={r.status === 'running' ? 'blue' : 'red'} />}
-              <span className="truncate text-slate-700 flex-1">{r.diagnosis?.titular ?? r.error_message ?? (r.summary?.current ? `${money(r.summary.current.cost)} · ${r.summary.current.conversions} conv.` : '')}</span>
-              {r.status === 'completed' && <ChevronRight className="w-4 h-4 text-slate-300 shrink-0" />}
+              <span className="hidden sm:block truncate text-slate-700 flex-1">{r.diagnosis?.titular ?? r.error_message ?? (r.summary?.current ? `${money(r.summary.current.cost)} · ${r.summary.current.conversions} conv.` : '')}</span>
+              {r.status === 'completed' && <ChevronRight className="ml-auto sm:ml-0 w-4 h-4 text-slate-300 shrink-0" />}
             </button>
           )
         })}

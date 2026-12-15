@@ -43,6 +43,7 @@ export function GoogleAdsOAuthCallback() {
   }, [params, navigate, qc, error])
 
   return (
+    <div className="p-4 md:p-6">
     <Card>
       <CardBody className="py-12 flex flex-col items-center gap-3 text-center">
         {error ? (
@@ -59,5 +60,6 @@ export function GoogleAdsOAuthCallback() {
         )}
       </CardBody>
     </Card>
+    </div>
   )
 }

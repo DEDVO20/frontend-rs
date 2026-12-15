@@ -148,7 +148,7 @@ export function GoogleAdsConnectionPanel({ companyId, conn, canEdit }: { company
 
       {/* 1 · Cuenta */}
       <Step n={1} title="Cuenta de Google Ads" desc="Autoriza el acceso con un usuario de Google que vea la cuenta de la empresa y elige qué cuenta monitorear.">
-        <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-xl bg-slate-50 border border-slate-100">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 sm:p-4 rounded-xl bg-slate-50 border border-slate-100">
           <div className="flex items-center gap-3 text-sm min-w-0">
             <span className={cn('w-9 h-9 rounded-full flex items-center justify-center shrink-0', conn?.has_own_token ? 'bg-emerald-100 text-emerald-700' : 'bg-white border border-slate-200 text-slate-400')}>
               {conn?.has_own_token ? <CheckCircle2 className="w-5 h-5" /> : <KeyRound className="w-4 h-4" />}
@@ -173,7 +173,7 @@ export function GoogleAdsConnectionPanel({ companyId, conn, canEdit }: { company
             </div>
           </div>
           {canEdit && (
-            <Button variant={conn?.has_own_token ? 'secondary' : 'primary'} onClick={() => connectMut.mutate()} loading={connectMut.isPending}>
+            <Button className="w-full sm:w-auto" variant={conn?.has_own_token ? 'secondary' : 'primary'} onClick={() => connectMut.mutate()} loading={connectMut.isPending}>
               <GoogleMark /> {conn?.has_own_token ? 'Reconectar' : 'Conectar con Google'}
             </Button>
           )}
@@ -234,7 +234,7 @@ export function GoogleAdsConnectionPanel({ companyId, conn, canEdit }: { company
           <summary className="flex items-center gap-1 text-xs font-semibold text-slate-500 cursor-pointer select-none hover:text-slate-700 list-none">
             <ChevronRight className="w-3.5 h-3.5 transition-transform group-open:rotate-90" /> Avanzado: ingresar los datos manualmente
           </summary>
-          <div className="grid gap-4 sm:grid-cols-2 mt-3 pl-4 border-l-2 border-slate-100">
+          <div className="grid gap-4 sm:grid-cols-2 mt-3 pl-3 sm:pl-4 border-l-2 border-slate-100">
             <div>
               <label className={labelCls} htmlFor="ga-customer">ID de la cuenta cliente</label>
               <input id="ga-customer" value={customerId} onChange={e => setCustomerId(e.target.value)} disabled={!canEdit} placeholder="700-206-6347" className={inputCls} />
@@ -346,8 +346,8 @@ export function GoogleAdsConnectionPanel({ companyId, conn, canEdit }: { company
       </Step>
 
       {/* Barra de acciones */}
-      <div className="sticky bottom-0 z-10 -mx-1 px-4 py-3 rounded-xl border border-slate-200 bg-white/95 backdrop-blur shadow-[0_-4px_16px_-8px_rgba(15,23,42,0.15)] flex flex-wrap items-center gap-3">
-        <label className="flex items-center gap-2.5 text-sm text-slate-700 cursor-pointer select-none mr-auto">
+      <div className="sticky bottom-0 z-10 px-3 sm:px-4 py-3 rounded-xl border border-slate-200 bg-white/95 backdrop-blur shadow-[0_-4px_16px_-8px_rgba(15,23,42,0.15)] flex flex-wrap items-center gap-3">
+        <label className="w-full sm:w-auto flex items-center gap-2.5 text-sm text-slate-700 cursor-pointer select-none sm:mr-auto">
           <button
             type="button"
             role="switch"
@@ -358,12 +358,12 @@ export function GoogleAdsConnectionPanel({ companyId, conn, canEdit }: { company
           >
             <span className={cn('absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white shadow transition-transform', active && 'translate-x-4')} />
           </button>
-          <span><b>{active ? 'Activa' : 'Inactiva'}</b> <span className="text-slate-500">· análisis automático diario a las 7:30 a. m.</span></span>
+          <span><b>{active ? 'Activa' : 'Inactiva'}</b> <span className="text-slate-500 hidden sm:inline">· análisis automático diario a las 7:30 a. m.</span></span>
         </label>
         {canEdit && (
           <>
-            {conn?.customer_id && <Button variant="secondary" onClick={() => testMut.mutate()} loading={testMut.isPending}>Probar conexión</Button>}
-            <Button onClick={() => saveMut.mutate()} loading={saveMut.isPending} disabled={!customerId.trim()}>
+            {conn?.customer_id && <Button className="flex-1 sm:flex-none" variant="secondary" onClick={() => testMut.mutate()} loading={testMut.isPending}>Probar conexión</Button>}
+            <Button className="flex-1 sm:flex-none" onClick={() => saveMut.mutate()} loading={saveMut.isPending} disabled={!customerId.trim()}>
               {isNew ? 'Guardar y activar' : 'Guardar cambios'}
             </Button>
           </>
@@ -389,14 +389,14 @@ const NOTIFY_OPTIONS: { value: GoogleAdsConnection['notify_mode']; label: string
 function Step({ n, title, desc, children }: { n: number; title: string; desc: string; children: React.ReactNode }) {
   return (
     <section className="rounded-xl border border-slate-200 bg-white">
-      <div className="flex items-start gap-3 px-5 pt-4 pb-3 border-b border-slate-100">
+      <div className="flex items-start gap-3 px-4 sm:px-5 pt-4 pb-3 border-b border-slate-100">
         <span className="w-6 h-6 rounded-full bg-primary-600 text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">{n}</span>
         <div>
           <h3 className="font-semibold text-slate-800">{title}</h3>
           <p className="text-xs text-slate-500 mt-0.5">{desc}</p>
         </div>
       </div>
-      <div className="p-5">{children}</div>
+      <div className="p-4 sm:p-5">{children}</div>
     </section>
   )
 }

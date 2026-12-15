@@ -80,7 +80,7 @@ export function GoogleAdsAppPanel({ canEdit }: { canEdit: boolean }) {
       <div>
         <label className={labelCls}>URI de redireccionamiento autorizado</label>
         <div className="flex gap-2">
-          <input readOnly value={app.redirect_uri} className={cn(inputCls, 'font-mono text-xs bg-slate-50')} />
+          <input readOnly value={app.redirect_uri} className={cn(inputCls, 'font-mono text-xs bg-slate-50 min-w-0')} />
           <Button variant="secondary" onClick={() => copy(app.redirect_uri)}><Copy className="w-4 h-4" /></Button>
         </div>
         <p className="text-[11px] text-slate-400 mt-1">
