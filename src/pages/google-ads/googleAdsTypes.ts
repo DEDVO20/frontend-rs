@@ -19,8 +19,12 @@ export interface GoogleAdsConnection {
   id: string
   company_id: string
   label: string
-  customer_id: string
+  /** null hasta elegir la cuenta después de "Conectar con Google" */
+  customer_id: string | null
   login_customer_id: string | null
+  /** Cuenta de Google que autorizó el acceso */
+  oauth_email: string | null
+  connected_at: string | null
   active: boolean
   thresholds: Thresholds
   business_context: string
@@ -114,3 +118,27 @@ export const SEVERITY_COLOR: Record<Severity, 'blue' | 'yellow' | 'red'> = { inf
 export const money = (n: number | null | undefined) => `$${Math.round(Number(n ?? 0)).toLocaleString('es-CO')}`
 export const fmtDateTime = (d: string | null) => (d ? new Date(d).toLocaleString('es-CO', { dateStyle: 'medium', timeStyle: 'short' }) : '—')
 export const fmtDate = (d: string | null) => (d ? new Date(`${d}T12:00:00`).toLocaleDateString('es-CO', { day: 'numeric', month: 'short' }) : '—')
+
+export interface GoogleAdsAppSettings {
+  client_id: string
+  has_client_secret: boolean
+  has_developer_token: boolean
+  source: 'db' | 'env' | 'mixed' | 'none'
+  ready: boolean
+  redirect_uri: string
+  updated_at: string | null
+}
+
+export interface GoogleAdsAccount {
+  customer_id: string
+  name: string
+  login_customer_id: string | null
+  manager: boolean
+  currency: string | null
+}
+
+/** 7002066347 → 700-206-6347 */
+export function fmtCustomerId(id: string | null | undefined): string {
+  const d = (id ?? '').replace(/\D/g, '')
+  return d.length === 10 ? `${d.slice(0, 3)}-${d.slice(3, 6)}-${d.slice(6)}` : (id ?? '')
+}

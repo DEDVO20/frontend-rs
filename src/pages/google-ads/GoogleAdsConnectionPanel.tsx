@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { CheckCircle2, KeyRound, Megaphone, XCircle } from 'lucide-react'
 import { api } from '@/lib/api'
@@ -8,7 +8,7 @@ import { queryKeys } from '@/lib/queryKeys'
 import { useEmailList } from '@/lib/useEmailList'
 import { Button } from '@/components/ui/Button'
 import { EmailListInput } from '@/components/ui/EmailListInput'
-import { fmtDateTime, type GoogleAdsConnection, type Thresholds } from './googleAdsTypes'
+import { fmtCustomerId, fmtDateTime, type GoogleAdsAccount, type GoogleAdsConnection, type Thresholds } from './googleAdsTypes'
 import { DateInput } from '@/components/ui/date-input'
 
 const DEFAULTS: Thresholds = {
@@ -107,7 +107,32 @@ export function GoogleAdsConnectionPanel({ companyId, conn, canEdit }: { company
     onError: (err: any) => toast.error(err.response?.data?.error ?? 'No se pudo probar la conexión'),
   })
 
-  const isNew = !conn
+  const connectMut = useMutation({
+    mutationFn: async () => (await api.post('/api/google-ads/oauth/start', { companyId })).data as { url: string },
+    onSuccess: ({ url }) => { window.location.href = url },
+    onError: (err: any) => toast.error(err.response?.data?.error ?? 'No se pudo iniciar la conexión con Google'),
+  })
+
+  const accountsQuery = useQuery<GoogleAdsAccount[]>({
+    queryKey: queryKeys.googleAdsAccounts(companyId),
+    queryFn:  async () => (await api.get(`/api/google-ads/connections/company/${companyId}/accounts`)).data,
+    enabled:  Boolean(conn?.has_own_token),
+    staleTime: 5 * 60_000,
+    retry: false,
+  })
+  const accounts = accountsQuery.data ?? []
+  // Si el usuario de Google tiene una sola cuenta con campañas, se preselecciona
+  const onlyAccount = accounts.filter(acc => !acc.manager).length === 1 ? accounts.find(acc => !acc.manager) : undefined
+  useEffect(() => {
+    if (onlyAccount && !conn?.customer_id) {
+      setCustomerId(onlyAccount.customer_id)
+      setLoginId(onlyAccount.login_customer_id ?? '')
+    }
+  }, [onlyAccount, conn?.customer_id])
+  // Sin token propio (acceso por defecto o conexión antigua) los datos se ingresan a mano
+  const showManual = Boolean(conn && !conn.has_own_token)
+
+  const isNew = !conn?.customer_id
 
   return (
     <div className="space-y-6">
@@ -120,7 +145,7 @@ export function GoogleAdsConnectionPanel({ companyId, conn, canEdit }: { company
             la IA escribe un diagnóstico y se envía el informe según la regla de notificación.
           </p>
           {conn && !conn.platform_ready && (
-            <p className="text-red-700">Falta configurar la app de Google Ads en el servidor (developer token y OAuth).</p>
+            <p className="text-red-700">Falta configurar la app de Google (client ID, secret y developer token): usa el botón “App de Google” arriba.</p>
           )}
           {conn && !conn.diagnosis_enabled && (
             <p className="text-amber-700">El diagnóstico IA está desactivado (falta ANTHROPIC_API_KEY en el servidor).</p>
@@ -145,30 +170,94 @@ export function GoogleAdsConnectionPanel({ companyId, conn, canEdit }: { company
         </div>
       )}
 
-      <section className="grid gap-4 sm:grid-cols-2">
-        <div>
-          <label className={labelCls} htmlFor="ga-customer">ID de la cuenta cliente *</label>
-          <input id="ga-customer" value={customerId} onChange={e => setCustomerId(e.target.value)} disabled={!canEdit} placeholder="700-206-6347" className={inputCls} />
-          <p className="text-[11px] text-slate-400 mt-1">La cuenta donde están las campañas (no el MCC).</p>
+      <section className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-xl border border-slate-200">
+          <div className="text-sm">
+            <p className="font-semibold text-slate-800">Cuenta de Google</p>
+            {conn?.has_own_token ? (
+              <p className="text-slate-600">
+                Autorizada{conn.oauth_email ? <> por <b>{conn.oauth_email}</b></> : ''}{conn.connected_at ? ` · ${fmtDateTime(conn.connected_at)}` : ''}
+              </p>
+            ) : conn?.uses_platform_token ? (
+              <p className="text-slate-600">Usa el acceso por defecto de la plataforma.</p>
+            ) : (
+              <p className="text-slate-500">Inicia sesión con un usuario de Google que tenga acceso a la cuenta de Google Ads de la empresa.</p>
+            )}
+          </div>
+          {canEdit && (
+            <Button variant={conn?.has_own_token ? 'secondary' : 'primary'} onClick={() => connectMut.mutate()} loading={connectMut.isPending}>
+              {conn?.has_own_token ? 'Reconectar con Google' : 'Conectar con Google'}
+            </Button>
+          )}
         </div>
-        <div>
-          <label className={labelCls} htmlFor="ga-login">ID del MCC (login customer id)</label>
-          <input id="ga-login" value={loginId} onChange={e => setLoginId(e.target.value)} disabled={!canEdit} placeholder="Vacío = el MCC de la plataforma" className={inputCls} />
-        </div>
-        <div className="sm:col-span-2">
-          <label className={labelCls} htmlFor="ga-token">Refresh token propio (opcional)</label>
-          <input
-            id="ga-token"
-            type="password"
-            autoComplete="new-password"
-            value={token}
-            onChange={e => setToken(e.target.value)}
-            disabled={!canEdit}
-            placeholder={conn?.has_own_token ? '•••••••• guardado (escribe para reemplazarlo)' : conn?.uses_platform_token ? 'Usa el del MCC de la plataforma' : '1//0…'}
-            className={inputCls}
-          />
-          <p className="text-[11px] text-slate-400 mt-1">Solo si la cuenta no cuelga del MCC de la plataforma. Se guarda cifrado y no se vuelve a mostrar.</p>
-        </div>
+
+        {conn?.has_own_token && (
+          <div>
+            <label className={labelCls} htmlFor="ga-account">Cuenta de Google Ads a monitorear *</label>
+            {accountsQuery.isLoading ? (
+              <p className="text-sm text-slate-500">Buscando las cuentas de este usuario…</p>
+            ) : accountsQuery.isError ? (
+              <p className="text-sm text-red-700">
+                {(accountsQuery.error as any)?.response?.data?.error ?? 'No se pudieron leer las cuentas.'}{' '}
+                <button type="button" className="underline" onClick={() => accountsQuery.refetch()}>Reintentar</button>
+              </p>
+            ) : (
+              <select
+                id="ga-account"
+                value={customerId ? `${customerId.replace(/\D/g, '')}|${loginId.replace(/\D/g, '')}` : ''}
+                onChange={e => {
+                  const acc = accounts.find(a => `${a.customer_id}|${a.login_customer_id ?? ''}` === e.target.value)
+                  setCustomerId(acc?.customer_id ?? '')
+                  setLoginId(acc?.login_customer_id ?? '')
+                }}
+                disabled={!canEdit}
+                className={inputCls}
+              >
+                <option value="">Elige una cuenta…</option>
+                {accounts.filter(a => !a.manager).map(a => (
+                  <option key={`${a.customer_id}|${a.login_customer_id ?? ''}`} value={`${a.customer_id}|${a.login_customer_id ?? ''}`}>
+                    {a.name} · {fmtCustomerId(a.customer_id)}{a.login_customer_id ? ` (vía MCC ${fmtCustomerId(a.login_customer_id)})` : ''}{a.currency ? ` · ${a.currency}` : ''}
+                  </option>
+                ))}
+                {customerId && !accounts.some(a => a.customer_id === customerId.replace(/\D/g, '')) && (
+                  <option value={`${customerId.replace(/\D/g, '')}|${loginId.replace(/\D/g, '')}`}>{fmtCustomerId(customerId)} (guardada)</option>
+                )}
+              </select>
+            )}
+            {!accountsQuery.isLoading && !accountsQuery.isError && accounts.filter(a => !a.manager).length === 0 && (
+              <p className="text-[11px] text-amber-700 mt-1">Este usuario de Google no tiene cuentas con campañas. Reconecta con otro usuario o ingresa el ID manualmente.</p>
+            )}
+          </div>
+        )}
+
+        <details className="group" open={showManual}>
+          <summary className="text-xs font-semibold text-slate-500 cursor-pointer select-none">Avanzado: ingresar los datos manualmente</summary>
+          <div className="grid gap-4 sm:grid-cols-2 mt-3">
+            <div>
+              <label className={labelCls} htmlFor="ga-customer">ID de la cuenta cliente</label>
+              <input id="ga-customer" value={customerId} onChange={e => setCustomerId(e.target.value)} disabled={!canEdit} placeholder="700-206-6347" className={inputCls} />
+              <p className="text-[11px] text-slate-400 mt-1">La cuenta donde están las campañas (no el MCC).</p>
+            </div>
+            <div>
+              <label className={labelCls} htmlFor="ga-login">ID del MCC (login customer id)</label>
+              <input id="ga-login" value={loginId} onChange={e => setLoginId(e.target.value)} disabled={!canEdit} placeholder="Vacío = acceso directo a la cuenta" className={inputCls} />
+            </div>
+            <div className="sm:col-span-2">
+              <label className={labelCls} htmlFor="ga-token">Refresh token</label>
+              <input
+                id="ga-token"
+                type="password"
+                autoComplete="new-password"
+                value={token}
+                onChange={e => setToken(e.target.value)}
+                disabled={!canEdit}
+                placeholder={conn?.has_own_token ? '•••••••• guardado (escribe para reemplazarlo)' : '1//0…'}
+                className={inputCls}
+              />
+              <p className="text-[11px] text-slate-400 mt-1">No hace falta si usaste “Conectar con Google”. Se guarda cifrado y no se vuelve a mostrar.</p>
+            </div>
+          </div>
+        </details>
       </section>
 
       <section>
@@ -245,9 +334,9 @@ export function GoogleAdsConnectionPanel({ companyId, conn, canEdit }: { company
       {canEdit && (
         <div className="flex flex-wrap gap-2">
           <Button onClick={() => saveMut.mutate()} loading={saveMut.isPending} disabled={!customerId.trim()}>
-            {isNew ? 'Conectar Google Ads' : 'Guardar cambios'}
+            {isNew ? 'Guardar y activar' : 'Guardar cambios'}
           </Button>
-          {conn && <Button variant="secondary" onClick={() => testMut.mutate()} loading={testMut.isPending}>Probar conexión</Button>}
+          {conn?.customer_id && <Button variant="secondary" onClick={() => testMut.mutate()} loading={testMut.isPending}>Probar conexión</Button>}
         </div>
       )}
     </div>

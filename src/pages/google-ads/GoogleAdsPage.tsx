@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { Bar, CartesianGrid, ComposedChart, Legend, Line, Tooltip, XAxis, YAxis } from 'recharts'
-import { AlertTriangle, ArrowDownRight, ArrowUpRight, Bot, History, Megaphone, Play, Settings2 } from 'lucide-react'
+import { AlertTriangle, ArrowDownRight, ArrowUpRight, Bot, History, KeyRound, Megaphone, Play, Settings2 } from 'lucide-react'
 import { api } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { queryKeys } from '@/lib/queryKeys'
@@ -15,6 +15,7 @@ import { ChartContainer } from '@/components/ui/ChartContainer'
 import { SearchSelect } from '@/components/ui/SearchSelect'
 import { PageLoader } from '@/components/ui/Spinner'
 import { GoogleAdsConnectionPanel } from './GoogleAdsConnectionPanel'
+import { GoogleAdsAppPanel } from './GoogleAdsAppPanel'
 import {
   fmtDate, fmtDateTime, HEALTH_COLOR, HEALTH_LABEL, money, SEVERITY_COLOR,
   type GoogleAdsConnection, type GoogleAdsOverview, type GoogleAdsReport, type Health,
@@ -33,7 +34,8 @@ export function GoogleAdsPage() {
   const canEdit = EDIT_ROLES.includes(role)
   const [params, setParams] = useSearchParams()
   const companyId = params.get('companyId') ?? ''
-  const [tab, setTab] = useState<'report' | 'config'>('report')
+  const [tab, setTab] = useState<'report' | 'config'>(() => params.get('tab') === 'config' ? 'config' : 'report')
+  const [showApp, setShowApp] = useState(false)
   const [selectedReportId, setSelectedReportId] = useState<string | null>(null)
 
   const { data: companiesData } = useQuery({
@@ -99,6 +101,12 @@ export function GoogleAdsPage() {
           <p className="text-sm text-slate-500">Monitoreo diario con diagnóstico inteligente (Campaign Compass).</p>
         </div>
         {isInternal && (
+          <div className="flex items-end gap-2 w-full sm:w-auto">
+          {canEdit && (
+            <Button variant={showApp ? 'primary' : 'secondary'} onClick={() => setShowApp(v => !v)}>
+              <KeyRound className="w-4 h-4" /> App de Google
+            </Button>
+          )}
           <div className="w-full sm:w-80">
             <SearchSelect
               label="Empresa"
@@ -108,8 +116,13 @@ export function GoogleAdsPage() {
               placeholder="Elige una empresa"
             />
           </div>
+          </div>
         )}
       </div>
+
+      {showApp && canEdit && (
+        <Card><CardBody className="py-6"><GoogleAdsAppPanel canEdit={canEdit} /></CardBody></Card>
+      )}
 
       {isInternal && !companyId ? (
         <Card><CardBody className="py-10 text-center text-sm text-slate-500">Elige una empresa para ver su informe de Google Ads.</CardBody></Card>

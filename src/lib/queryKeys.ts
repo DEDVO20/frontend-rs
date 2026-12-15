@@ -17,6 +17,8 @@ export const queryKeys = {
   hubspotExtended: ['hubspot-extended'],
   googleAds: ['google-ads'],
   googleAdsConnections: ['google-ads', 'connections'],
+  googleAdsApp: ['google-ads', 'app'],
+  googleAdsAccounts: (companyId: string) => ['google-ads', 'accounts', companyId],
 } as const
 
 export const syncQueryKeys = {
