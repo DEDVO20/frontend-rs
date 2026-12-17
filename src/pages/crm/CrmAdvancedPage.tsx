@@ -31,6 +31,10 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'contactos', label: 'Contactos y leads' },
 ]
 
+/** Pestañas visibles por ahora. Las demás siguen en el código: basta con agregarlas aquí para mostrarlas. */
+const VISIBLE_TABS: Tab[] = ['contactos']
+const SHOWN_TABS = TABS.filter(t => VISIBLE_TABS.includes(t.id))
+
 /** Colores categóricos (mismos que las gráficas de CRM) */
 const SERIES = {
   light: { won: '#2f8f83', lost: '#c4572e', open: '#3d6bc1', a: '#3d6bc1', b: '#a87d1e', c: '#5b3a8c', d: '#2f8f83', e: '#c4572e' },
@@ -79,7 +83,7 @@ export function CrmAdvancedPage() {
       {...(isInternal ? { 'data-theme': 'light', style: { colorScheme: 'light' } } : {})}
     >
       {isInternal ? (
-        <TopBar title="CRM avanzado" subtitle="Negocios, tickets, actividad y contactos de HubSpot" />
+        <TopBar title="CRM avanzado" subtitle="Contactos y leads de HubSpot" />
       ) : (
         <PortalTopBar title="CRM avanzado" subtitle="Tu operación comercial en HubSpot, en un solo lugar" companyName={companyName} />
       )}
@@ -114,13 +118,13 @@ export function CrmAdvancedPage() {
 
 /** Barra de sincronización, pestañas y gráficas del CRM avanzado (página propia y dashboard del cliente) */
 function CrmAdvancedView({ data, companyId, style }: { data: ExtendedReportResponse; companyId: string; style: ChartStyle }) {
-  const [tab, setTab] = useState<Tab>('comercial')
+  const [tab, setTab] = useState<Tab>(SHOWN_TABS[0]!.id)
   const { isInternal } = style
   return (
     <>
       <SyncBar data={data} companyId={companyId} style={style} />
-      <div className={cn('flex flex-wrap items-center gap-2 border-b pb-1', isInternal ? 'border-slate-200' : 'border-navy-900/10 dark:border-white/10')}>
-        {TABS.map(t => (
+      {SHOWN_TABS.length > 1 && <div className={cn('flex flex-wrap items-center gap-2 border-b pb-1', isInternal ? 'border-slate-200' : 'border-navy-900/10 dark:border-white/10')}>
+        {SHOWN_TABS.map(t => (
           <button
             key={t.id}
             onClick={() => setTab(t.id)}
@@ -134,7 +138,7 @@ function CrmAdvancedView({ data, companyId, style }: { data: ExtendedReportRespo
             {t.label}
           </button>
         ))}
-      </div>
+      </div>}
       {data.report && (
         tab === 'comercial' ? <Commercial r={data.report} style={style} />
           : tab === 'servicio' ? <Service r={data.report} style={style} />
