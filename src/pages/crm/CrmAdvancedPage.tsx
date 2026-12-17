@@ -14,12 +14,12 @@ import { PageLoader } from '@/components/ui/Spinner'
 import { useAuthStore } from '@/stores/authStore'
 import { useSiigoSyncStore } from '@/stores/siigoSyncStore'
 import { useChartStyle, chartInputCls, SYNC_ROLES, type ChartStyle } from '@/features/charts/style'
-import { usePeriodFilter } from '@/features/charts/period'
+import { usePeriodFilter, type PeriodFilter } from '@/features/charts/period'
 import { PeriodFilterBar } from '@/features/charts/PeriodFilterBar'
 import { ChartHeader, ChartTooltip, DataTable, StatTile, type TooltipRow } from '@/features/charts/shared'
 import { fmtCompact, fmtMoney, fmtPeriod, fmtDay, pct } from '@/features/charts/format'
 import {
-  useExtendedReport, sourceLabel, lifecycleLabel, statusLabel, priorityLabel, type ExtendedReport,
+  useExtendedReport, sourceLabel, lifecycleLabel, statusLabel, priorityLabel, type ExtendedReport, type ExtendedReportResponse,
 } from '@/features/hubspot/extended'
 
 type Tab = 'comercial' | 'servicio' | 'actividad' | 'contactos'
@@ -46,7 +46,6 @@ const fmtCount = (n: number) => new Intl.NumberFormat('es-CO').format(Math.round
 export function CrmAdvancedPage() {
   const style = useChartStyle()
   const { isInternal } = style
-  const [tab, setTab] = useState<Tab>('comercial')
   const [companyId, setCompanyId] = useState('')
   const period = usePeriodFilter()
 
@@ -60,6 +59,17 @@ export function CrmAdvancedPage() {
   const scopeCompany = isInternal ? (companyId || companies[0]?.id || '') : ''
   const params = { ...period.dateParams, ...(scopeCompany ? { companyId: scopeCompany } : {}) }
   const { data, isLoading } = useExtendedReport(params, !isInternal || Boolean(scopeCompany))
+
+  const companySelect = (
+    <select
+      value={scopeCompany}
+      onChange={e => setCompanyId(e.target.value)}
+      aria-label="Empresa"
+      className={cn(chartInputCls(true), 'min-w-[220px]')}
+    >
+      {companies.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+    </select>
+  )
 
   const companyName = data?.connection?.label ?? companies.find(c => c.id === scopeCompany)?.name ?? 'Mi empresa'
 
@@ -75,21 +85,15 @@ export function CrmAdvancedPage() {
       )}
 
       <div className="flex-1 overflow-y-auto p-4 md:p-6 space-y-5">
-        <PeriodFilterBar filter={period} style={style}>
-          {isInternal && (
-            <div className="ml-auto">
-              <select
-                value={scopeCompany}
-                onChange={e => setCompanyId(e.target.value)}
-                aria-label="Empresa"
-                className={cn(chartInputCls(true), 'min-w-[220px]')}
-              >
-                {!companies.length && <option value="">Ninguna empresa tiene el CRM avanzado</option>}
-                {companies.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-              </select>
-            </div>
-          )}
-        </PeriodFilterBar>
+        {/* El periodo solo se muestra cuando hay tablero que filtrar; el selector de empresa, siempre (internos) */}
+        {isInternal && companies.length > 0 && !data?.enabled && (
+          <div className="flex justify-end">{companySelect}</div>
+        )}
+        {data?.enabled && (
+          <PeriodFilterBar filter={period} style={style}>
+            {isInternal && companies.length > 0 && <div className="ml-auto">{companySelect}</div>}
+          </PeriodFilterBar>
+        )}
 
         {isInternal && !companies.length ? (
           <Empty style={style} title="Ninguna empresa tiene el CRM avanzado activo"
@@ -101,34 +105,64 @@ export function CrmAdvancedPage() {
           <Empty style={style} title="El CRM avanzado no está activo para esta empresa"
             text="Se activa en Empresas → Siigo → HubSpot." />
         ) : (
-          <>
-            <SyncBar data={data} companyId={scopeCompany} style={style} />
-            <div className={cn('flex flex-wrap items-center gap-2 border-b pb-1', isInternal ? 'border-slate-200' : 'border-navy-900/10 dark:border-white/10')}>
-              {TABS.map(t => (
-                <button
-                  key={t.id}
-                  onClick={() => setTab(t.id)}
-                  className={cn(
-                    'px-4 py-2 rounded-xl text-sm font-semibold transition-colors',
-                    tab === t.id
-                      ? 'bg-primary-600 text-white shadow-sm'
-                      : isInternal ? 'text-slate-600 hover:bg-slate-100' : 'text-navy-900/70 hover:bg-navy-900/5 dark:text-cream-100/70 dark:hover:bg-white/5',
-                  )}
-                >
-                  {t.label}
-                </button>
-              ))}
-            </div>
-            {data.report && (
-              tab === 'comercial' ? <Commercial r={data.report} style={style} />
-                : tab === 'servicio' ? <Service r={data.report} style={style} />
-                  : tab === 'actividad' ? <Activity r={data.report} style={style} />
-                    : <Contacts r={data.report} style={style} />
-            )}
-          </>
+          <CrmAdvancedView data={data} companyId={scopeCompany} style={style} />
         )}
       </div>
     </div>
+  )
+}
+
+/** Barra de sincronización, pestañas y gráficas del CRM avanzado (página propia y dashboard del cliente) */
+function CrmAdvancedView({ data, companyId, style }: { data: ExtendedReportResponse; companyId: string; style: ChartStyle }) {
+  const [tab, setTab] = useState<Tab>('comercial')
+  const { isInternal } = style
+  return (
+    <>
+      <SyncBar data={data} companyId={companyId} style={style} />
+      <div className={cn('flex flex-wrap items-center gap-2 border-b pb-1', isInternal ? 'border-slate-200' : 'border-navy-900/10 dark:border-white/10')}>
+        {TABS.map(t => (
+          <button
+            key={t.id}
+            onClick={() => setTab(t.id)}
+            className={cn(
+              'px-4 py-2 rounded-xl text-sm font-semibold transition-colors',
+              tab === t.id
+                ? 'bg-primary-600 text-white shadow-sm'
+                : isInternal ? 'text-slate-600 hover:bg-slate-100' : 'text-navy-900/70 hover:bg-navy-900/5 dark:text-cream-100/70 dark:hover:bg-white/5',
+            )}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+      {data.report && (
+        tab === 'comercial' ? <Commercial r={data.report} style={style} />
+          : tab === 'servicio' ? <Service r={data.report} style={style} />
+            : tab === 'actividad' ? <Activity r={data.report} style={style} />
+              : <Contacts r={data.report} style={style} />
+      )}
+    </>
+  )
+}
+
+/**
+ * Sección «CRM avanzado» del dashboard del cliente (pestaña Gestión de negocios).
+ * No muestra nada si la empresa no tiene el tablero activo.
+ */
+export function CrmAdvancedDashboardSection({ params, style, period }: {
+  params: Record<string, string>
+  style: ChartStyle
+  /** Muestra el filtro de periodo encima (cuando el dashboard no tiene otro: empresa sin Siigo) */
+  period?: PeriodFilter
+}) {
+  const { data } = useExtendedReport(params)
+  if (!data?.enabled) return null
+  return (
+    <>
+      {period && <PeriodFilterBar filter={period} style={style} />}
+      <h2 className={cn('text-xl font-bold font-display pt-2', style.titleCls)}>CRM avanzado</h2>
+      <CrmAdvancedView data={data} companyId="" style={style} />
+    </>
   )
 }
 
@@ -144,7 +178,7 @@ function Empty({ style, title, text }: { style: ChartStyle; title: string; text:
   )
 }
 
-function SyncBar({ data, companyId, style }: { data: NonNullable<ReturnType<typeof useExtendedReport>['data']>; companyId: string; style: ChartStyle }) {
+function SyncBar({ data, companyId, style }: { data: ExtendedReportResponse; companyId: string; style: ChartStyle }) {
   const role = useAuthStore(s => s.user?.role ?? '')
   const canSync = SYNC_ROLES.includes(role)
   const qc = useQueryClient()

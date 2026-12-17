@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { MONTHS, toYm, lastDayOfMonth } from './format'
 
 /** Atajos relativos a hoy, un mes concreto ('month') o un rango de fechas exacto ('range') */
-export type Preset = 'month-current' | 'month-previous' | '3m' | '12m' | 'year-current' | 'year-previous' | 'all' | 'month' | 'range'
+export type Preset = 'month-current' | 'month-previous' | '3m' | '12m' | 'year-current' | 'year-previous' | 'all' | 'month' | 'year' | 'range'
 
 export const MONTH_NAMES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre']
 
@@ -31,6 +31,11 @@ export function presetDates(preset: Preset, monthPick: string, dateFrom: string,
     case '12m':            return { start: `${toYm(new Date(y, m - 11, 1))}-01`, end: today }
     case 'year-current':   return { start: `${y}-01-01`, end: today }
     case 'year-previous':  return { start: `${y - 1}-01-01`, end: `${y - 1}-12-31` }
+    case 'year': {
+      // Año elegido (el año de monthPick); el año en curso llega hasta hoy
+      const py = Number(monthPick.slice(0, 4)) || y
+      return { start: `${py}-01-01`, end: py === y ? today : `${py}-12-31` }
+    }
     case 'month':          return monthPick ? { start: `${monthPick}-01`, end: lastDayOfMonth(monthPick) } : { start: null, end: null }
     case 'range':          return { start: dateFrom || null, end: dateTo || null }
     default:               return { start: null, end: null }

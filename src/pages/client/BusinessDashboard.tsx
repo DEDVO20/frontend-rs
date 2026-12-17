@@ -18,6 +18,7 @@ import {
   type PeriodFilter,
 } from '@/features/charts'
 import { SiigoNotConnected } from '@/pages/siigo/siigoBooks'
+import { CrmAdvancedDashboardSection } from '@/pages/crm/CrmAdvancedPage'
 
 const compact = new Intl.NumberFormat('es-CO', { notation: 'compact', maximumFractionDigits: 1 })
 const money = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 })
@@ -207,7 +208,15 @@ export function GestionNegociosTab({ period, companyName }: { period: PeriodFilt
   const { data, isLoading } = useSalesReport(params)
 
   if (isLoading) return <PageLoader />
-  if (data?.notConnected) return <SiigoNotConnected />
+  // Sin Siigo, el CRM avanzado (HubSpot) se muestra igual si la empresa lo tiene activo
+  if (data?.notConnected) {
+    return (
+      <>
+        <SiigoNotConnected />
+        <CrmAdvancedDashboardSection params={params} style={style} period={period} />
+      </>
+    )
+  }
 
   const props: ChartProps = { params, range: period.range, style, scopeName: companyName, month: period.month, onMonth: period.setMonth, compact: true }
 
@@ -237,6 +246,9 @@ export function GestionNegociosTab({ period, companyName }: { period: PeriodFilt
       {/* CRM (HubSpot): valor de propuestas por etapa y socio, y conversión */}
       <SectionTitle title="CRM" style={style} />
       <CrmCharts {...props} />
+
+      {/* CRM avanzado (HubSpot): solo empresas con el tablero activo */}
+      <CrmAdvancedDashboardSection params={params} style={style} />
     </>
   )
 }

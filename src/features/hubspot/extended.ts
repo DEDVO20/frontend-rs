@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { api } from '@/lib/api'
 import { queryKeys } from '@/lib/queryKeys'
 import { useAuthStore } from '@/stores/authStore'
@@ -61,6 +61,8 @@ export function useExtendedReport(params: Record<string, string>, enabled = true
     queryKey: [...queryKeys.hubspotExtended, params],
     queryFn: async () => (await api.get<ExtendedReportResponse>('/api/hubspot/extended/report', { params })).data,
     enabled,
+    // Al cambiar el periodo se conserva el tablero (y su filtro) mientras llega el nuevo
+    placeholderData: keepPreviousData,
   })
 }
 
