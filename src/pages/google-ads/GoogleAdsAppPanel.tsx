@@ -19,7 +19,8 @@ const SOURCE_LABEL: Record<GoogleAdsAppSettings['source'], string> = {
 }
 
 /**
- * App de Google de la plataforma: client ID, client secret y developer token.
+ * App de Google de la plataforma: client ID y client secret. Google descontinuó el
+ * developer token (9-sep-2026); el nivel de acceso se pide en el proyecto de Cloud.
  * Se configura una sola vez y la usan todas las empresas; los secretos se guardan
  * cifrados y nunca se devuelven al navegador.
  */
@@ -31,7 +32,6 @@ export function GoogleAdsAppPanel({ canEdit }: { canEdit: boolean }) {
   })
   const [clientId, setClientId] = useState<string | null>(null)
   const [secret, setSecret] = useState('')
-  const [devToken, setDevToken] = useState('')
   const [testResult, setTestResult] = useState<{ ok: boolean; message: string } | null>(null)
 
   const clientIdValue = clientId ?? app?.client_id ?? ''
@@ -40,11 +40,9 @@ export function GoogleAdsAppPanel({ canEdit }: { canEdit: boolean }) {
     mutationFn: async () => (await api.put('/api/google-ads/app', {
       client_id: clientIdValue.trim(),
       ...(secret.trim() ? { client_secret: secret.trim() } : {}),
-      ...(devToken.trim() ? { developer_token: devToken.trim() } : {}),
     })).data as GoogleAdsAppSettings,
     onSuccess: async () => {
       setSecret('')
-      setDevToken('')
       setClientId(null)
       await qc.invalidateQueries({ queryKey: queryKeys.googleAds })
       toast.success('App de Google guardada')
@@ -93,22 +91,19 @@ export function GoogleAdsAppPanel({ canEdit }: { canEdit: boolean }) {
           <label className={labelCls} htmlFor="ga-app-client">Client ID</label>
           <input id="ga-app-client" value={clientIdValue} onChange={e => setClientId(e.target.value)} disabled={!canEdit} placeholder="1234-abc.apps.googleusercontent.com" className={inputCls} />
         </div>
-        <div>
+        <div className="sm:col-span-2">
           <label className={labelCls} htmlFor="ga-app-secret">Client secret</label>
           <input
             id="ga-app-secret" type="password" autoComplete="new-password" value={secret} onChange={e => setSecret(e.target.value)} disabled={!canEdit}
             placeholder={app.has_client_secret ? '•••••••• guardado (escribe para reemplazarlo)' : 'GOCSPX-…'} className={inputCls}
           />
         </div>
-        <div>
-          <label className={labelCls} htmlFor="ga-app-dev">Developer token</label>
-          <input
-            id="ga-app-dev" type="password" autoComplete="new-password" value={devToken} onChange={e => setDevToken(e.target.value)} disabled={!canEdit}
-            placeholder={app.has_developer_token ? '•••••••• guardado (escribe para reemplazarlo)' : 'Del MCC: Herramientas → Centro de API'} className={inputCls}
-          />
-        </div>
       </div>
       <p className="text-[11px] text-slate-400 -mt-2">Los secretos se guardan cifrados y no se vuelven a mostrar. El client ID y el secret deben ser del mismo cliente OAuth.</p>
+      <p className="text-[11px] text-slate-500 -mt-2">
+        Ya no se usa developer token: para leer cuentas reales, el proyecto de Google Cloud debe tener nivel <b>Explorador</b> o superior
+        en Google Cloud → API de Google Ads → Niveles de acceso.
+      </p>
 
       {testResult && (
         <div className={cn('flex items-center gap-2 px-4 py-3 rounded-xl border text-sm',
