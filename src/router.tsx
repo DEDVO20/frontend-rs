@@ -60,6 +60,11 @@ const VacancyPage = lazy(() => import('@/pages/hr/VacancyPage').then(module => (
 const SstPage = lazy(() => import('@/pages/hr/SstPage').then(module => ({ default: module.SstPage })))
 const JobPage = lazy(() => import('@/pages/public/JobPage').then(module => ({ default: module.JobPage })))
 const VacationApprovalPage = lazy(() => import('@/pages/public/VacationApprovalPage').then(module => ({ default: module.VacationApprovalPage })))
+const TriagePage = lazy(() => import('@/pages/triage/TriagePage').then(module => ({ default: module.TriagePage })))
+const TriageDetailPage = lazy(() => import('@/pages/triage/TriageDetailPage').then(module => ({ default: module.TriageDetailPage })))
+const ClientTriagePage = lazy(() => import('@/pages/client/ClientTriagePage').then(module => ({ default: module.ClientTriagePage })))
+const ClientTriageDetailPage = lazy(() => import('@/pages/client/ClientTriagePage').then(module => ({ default: module.ClientTriageDetailPage })))
+const TriageLinkPage = lazy(() => import('@/pages/public/TriageLinkPage').then(module => ({ default: module.TriageLinkPage })))
 const OnboardingLinkPage = lazy(() => import('@/pages/public/OnboardingLinkPage').then(module => ({ default: module.OnboardingLinkPage })))
 const PayslipsPage = lazy(() => import('@/pages/hr/PayslipsPage').then(module => ({ default: module.PayslipsPage })))
 const TimeOffPage = lazy(() => import('@/pages/hr/TimeOffPage').then(module => ({ default: module.TimeOffPage })))
@@ -140,6 +145,16 @@ function SmartRequests() {
   return INTERNAL_ROLES.includes(role) ? <RequestsPage /> : <ClientRequestsPage key={area ?? 'all'} />
 }
 
+function SmartTriage() {
+  const role = useAuthStore(s => s.user?.role ?? '')
+  return INTERNAL_ROLES.includes(role) ? <TriagePage /> : <ClientTriagePage />
+}
+
+function SmartTriageDetail() {
+  const role = useAuthStore(s => s.user?.role ?? '')
+  return INTERNAL_ROLES.includes(role) ? <TriageDetailPage /> : <ClientTriageDetailPage />
+}
+
 const routes = [
   { path: '/',                           element: <LandingPage /> },
   { path: '/login',                      element: <LoginPage /> },
@@ -152,6 +167,7 @@ const routes = [
   { path: '/invitations/accept',        element: <AcceptInvitationPage /> },
   { path: '/vinculacion/:token',        element: <OnboardingLinkPage /> },
   { path: '/aprobar-vacaciones/:token', element: <VacationApprovalPage /> },
+  { path: '/triage/:token',             element: <TriageLinkPage /> },
   { path: '/empleo/:slug',              element: <JobPage /> },
   { path: '/reset-password',             element: <ResetPasswordPage /> },
   {
@@ -210,6 +226,8 @@ const routes = [
         { path: 'profiles',     element: guard({ internalOnly: true }, <ProfilesPage />) },
         { path: 'roles',        element: guard({ internalOnly: true, module: 'roles' }, <RolesPage />) },
         { path: 'blog',         element: guard({ internalOnly: true, module: 'blog' }, <BlogAdminPage />) },
+        { path: 'triage',       element: guard({ module: 'triage' }, <SmartTriage />) },
+        { path: 'triage/:id',   element: guard({ module: 'triage' }, <SmartTriageDetail />) },
         { path: 'leads',        element: guard({ internalOnly: true, module: 'leads' }, <LeadsPage />) },
         { path: 'audit',        element: guard({ roles: ['admin', 'rs_admin'] }, <AuditPage />) },
         { path: 'settings',     element: guard({ internalOnly: true }, <SettingsPage />) },

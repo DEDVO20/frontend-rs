@@ -1,11 +1,19 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api'
 import { toast } from 'sonner'
 import {
   Search, RefreshCw, Mail, Phone, Building2, Calendar,
-  ChevronDown, ChevronUp, Inbox, Tag, ArrowUpDown, Check, FileEdit,
+  ChevronDown, ChevronUp, Inbox, Tag, ArrowUpDown, Check, FileEdit, Activity,
 } from 'lucide-react'
+
+import { queryKeys } from '@/lib/queryKeys'
+import { useAuthStore } from '@/stores/authStore'
+import { CreateTriageModal } from '@/features/triage/CreateTriageModal'
+import { LinkModal } from '@/features/triage/LinkModal'
+import { TRIAGE_STATUS } from '@/features/triage/status'
+import { fmtDate as fmtDay, type TriageSummary } from '@/features/triage/types'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -89,6 +97,17 @@ export function LeadsPage() {
   const [sortDesc, setSortDesc]         = useState(true)
   const [expanded, setExpanded]         = useState<string | null>(null)
   const [editingNotes, setEditingNotes] = useState<Record<string, string>>({})
+
+  // Triages creados desde un lead (solo si el rol tiene el módulo)
+  const hasTriage = useAuthStore(s => s.user?.role === 'admin' || !!s.user?.modules?.includes('triage'))
+  const [triageLead, setTriageLead] = useState<Lead | null>(null)
+  const [linkId, setLinkId] = useState<string | null>(null)
+  const { data: triages = [] } = useQuery({
+    queryKey: queryKeys.triage,
+    queryFn: async () => (await api.get<TriageSummary[]>('/api/triage')).data,
+    enabled: hasTriage,
+  })
+  const linked = triages.find(t => t.id === linkId)
 
   // Fetch leads
   const { data: leads = [], isLoading, refetch, isFetching } = useQuery<Lead[]>({
@@ -250,6 +269,7 @@ export function LeadsPage() {
             const isOpen = expanded === lead.id
             const services = parseServices(lead.service)
             const statusCfg = STATUS_CONFIG[lead.status] || STATUS_CONFIG.new
+            const leadTriages = triages.filter(t => t.lead_id === lead.id)
             const currentNote = editingNotes[lead.id] ?? (lead.notes || '')
 
             return (
@@ -397,6 +417,32 @@ export function LeadsPage() {
                       </div>
                     </div>
 
+                    {hasTriage && (
+                      <div className="bg-white p-4 rounded-xl border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                          <p className="text-xs font-bold text-slate-500 uppercase tracking-wide flex items-center gap-1.5">
+                            <Activity className="w-3.5 h-3.5" /> Triage empresarial
+                          </p>
+                          {leadTriages.length === 0 && <p className="text-sm text-slate-500 mt-1">Envíale el cuestionario para conocer la salud de su empresa.</p>}
+                          <ul className="space-y-1 mt-1">
+                            {leadTriages.map(t => (
+                              <li key={t.id} className="text-sm">
+                                <Link to={`/app/triage/${t.id}`} className="font-medium text-brand-600 hover:underline">{TRIAGE_STATUS[t.status].label}</Link>
+                                <span className="text-slate-500"> · creado el {fmtDay(t.created_at)}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setTriageLead(lead)}
+                          className="inline-flex items-center gap-1 text-xs font-semibold bg-navy-900 text-white px-3.5 py-1.5 rounded-lg hover:bg-navy-800 transition-colors"
+                        >
+                          {leadTriages.length ? 'Crear otro triage' : 'Crear triage'}
+                        </button>
+                      </div>
+                    )}
+
                     {/* Selector visual de estado */}
                     <div className="bg-white p-4 rounded-xl border border-slate-200">
                       <p className="text-xs font-bold text-slate-500 uppercase tracking-wide mb-2.5">
@@ -471,6 +517,9 @@ export function LeadsPage() {
           })}
         </div>
       )}
+
+      {triageLead && <CreateTriageModal lead={triageLead} onClose={() => setTriageLead(null)} onCreated={id => { setTriageLead(null); setLinkId(id) }} />}
+      {linked && <LinkModal key={linked.id} triage={linked} onClose={() => setLinkId(null)} />}
 
       {/* Footer count */}
       {filtered.length > 0 && (

@@ -4,6 +4,7 @@ import { cn } from '@/lib/utils'
 import { api } from '@/lib/api'
 import { useAuthStore } from '@/stores/authStore'
 import { useCrmAdvancedEnabled } from '@/features/hubspot/extended'
+import { useMyTriages } from '@/features/triage/useMyTriages'
 import { SERVICE_AREAS, isServiceArea, type ServiceArea } from '@/lib/serviceAreas'
 import { FintoLogo } from '@/components/ui/FintoLogo'
 import { FintoIcon, type FintoIconName } from '@/components/ui/FintoIcon'
@@ -135,6 +136,10 @@ export function PortalSidebar({ onClose, onCollapse }: Props) {
 
   // CRM avanzado: solo empresas con el tablero activo en su conexión de HubSpot
   const crmAdvanced = useCrmAdvancedEnabled()
+  // Diagnóstico: solo si Finto creó alguno para la empresa
+  const { data: triages = [] } = useMyTriages(!!user?.companyId && !!user.modules?.includes('triage'))
+  const counts: Record<string, number | undefined> = { ...badges, openTriages: triages.filter(x => x.state === 'open').length || undefined }
+  const triageItems: Item[] = triages.length ? [{ to: '/app/triage', label: 'Diagnóstico', icon: 'check-circle', badgeKey: 'openTriages' }] : []
   const moduleItems = [
     ...(crmAdvanced ? [{ to: '/app/crm-avanzado', label: 'CRM avanzado', icon: 'analytics' as const }] : []),
     ...MODULE_ITEMS.filter(i => !i.module || user?.modules?.includes(i.module)),
@@ -151,7 +156,7 @@ export function PortalSidebar({ onClose, onCollapse }: Props) {
   }))
   const hasHumanArea = contractedAreas.some(a => a.id === 'humana')
   const groups: Group[] = [
-    ...GROUPS.map(g => ({ ...g, items: g.items.filter(byRole) })),
+    ...GROUPS.map(g => ({ ...g, items: [...g.items.filter(byRole), ...triageItems] })),
     ...areaGroups,
     ...(hrItems.length && !hasHumanArea ? [{ title: 'Gestión humana', items: hrItems }] : []),
     ...(moduleItems.length ? [{ title: 'Módulos', items: moduleItems }] : []),
@@ -168,7 +173,7 @@ export function PortalSidebar({ onClose, onCollapse }: Props) {
       : !item.external && pathActive(item.to)
   const itemCount = (item: Item): number => item.children
     ? item.children.reduce((n, c) => n + itemCount(c), 0)
-    : (item.badgeKey ? badges?.[item.badgeKey] ?? 0 : 0)
+    : (item.badgeKey ? counts[item.badgeKey] ?? 0 : 0)
 
   const activeIds = groups.flatMap(g => [
     ...(g.items.some(itemActive) ? [groupId(g)] : []),

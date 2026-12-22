@@ -15,6 +15,8 @@ export const queryKeys = {
   hubspotDeals: ['hubspot-deals'],
   hubspotReport: ['hubspot-report'],
   hubspotExtended: ['hubspot-extended'],
+  triage: ['triage'],
+  triageMine: ['triage-mine'],
   googleAds: ['google-ads'],
   googleAdsConnections: ['google-ads', 'connections'],
   googleAdsApp: ['google-ads', 'app'],

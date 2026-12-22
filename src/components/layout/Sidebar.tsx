@@ -6,7 +6,7 @@ import { useAuthStore } from '@/stores/authStore'
 import {
   LayoutDashboard, Building2, UserCheck, ClipboardList,
   FileText, MessageSquareMore, Landmark, Repeat,
-  Users, Settings, Globe, LogOut, X, ChevronDown, PanelLeftClose, Calculator, Handshake, ShieldCheck, Percent, Contact, BookOpen, Users2, LineChart, Briefcase, Megaphone, Network, IdCard, CalendarDays, Receipt, ClipboardCheck, UserSearch, HardHat,
+  Users, Settings, Globe, LogOut, X, ChevronDown, PanelLeftClose, Calculator, Handshake, ShieldCheck, Percent, Contact, BookOpen, Users2, LineChart, Briefcase, Megaphone, Network, IdCard, CalendarDays, Receipt, ClipboardCheck, UserSearch, HardHat, Activity,
 } from 'lucide-react'
 import { FintoLogo } from '@/components/ui/FintoLogo'
 import { Collapse } from './Collapse'
@@ -35,6 +35,7 @@ const SECTIONS: { title: string; items: NavItem[] }[] = [
       { to: '/app/companies', label: 'Empresas', icon: Building2, adminOnly: true, badgeKey: 'companies', badgeColor: 'bg-slate-600' },
       { to: '/app/my-company', label: 'Mi empresa', icon: Building2, clientOnly: true },
       { to: '/app/onboarding', label: 'Onboarding', icon: UserCheck, adminOnly: true, module: 'onboarding' },
+      { to: '/app/triage', label: 'Triage empresarial', icon: Activity, adminOnly: true, module: 'triage' },
       { to: '/app/tasks', label: 'Tareas', icon: ClipboardList, badgeKey: 'overdueTasks', badgeColor: 'bg-red-500' },
       { to: '/app/documents', label: 'Documentos', icon: FileText, badgeKey: 'documents', badgeColor: 'bg-slate-600' },
       { to: '/app/requests', label: 'Solicitudes', icon: MessageSquareMore, badgeKey: 'openRequests', badgeColor: 'bg-red-500' },
