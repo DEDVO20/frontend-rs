@@ -78,7 +78,7 @@ const HERO_BADGES = [
 ]
 
 const GRADIENT_BTN =
-  'inline-flex items-center justify-center gap-2 font-display font-semibold text-white px-7 py-3.5 rounded-full ' +
+  'inline-flex items-center justify-center gap-2 font-display font-semibold text-white px-7 py-3.5 rounded-full sm:whitespace-nowrap ' +
   'bg-gradient-to-r from-brand-500 via-sky-500 to-teal-400 shadow-lg shadow-sky-500/25 ' +
   'hover:brightness-110 transition'
 
@@ -94,6 +94,15 @@ function DiagnosticButton({ id, children }: { id: string; children: ReactNode })
     <button id={id} type="button" className={GRADIENT_BTN}>
       {children} <ArrowRight className="w-4 h-4" />
     </button>
+  )
+}
+
+function TriageLink({ id }: { id: string }) {
+  return (
+    <Link id={id} to="/triage"
+      className="inline-flex items-center justify-center gap-2 font-display font-semibold border border-cream-100/40 text-cream-100 px-6 py-3.5 rounded-full whitespace-nowrap hover:bg-white/10 transition-colors">
+      Hacer el triage
+    </Link>
   )
 }
 
@@ -217,8 +226,9 @@ export function LandingPage() {
               Diagnosticamos sus procesos, organizamos su back office y le entregamos tres tableros
               conectados vía API con su CRM, su contabilidad y su nómina.
             </p>
-            <div className="flex flex-col sm:flex-row gap-3 justify-center lg:justify-start">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap gap-3 justify-center lg:justify-start">
               <DiagnosticButton id="hero-cta-diagnostico">Agendar diagnóstico empresarial</DiagnosticButton>
+              <TriageLink id="hero-cta-triage" />
             </div>
           </div>
 
@@ -346,6 +356,7 @@ export function LandingPage() {
           </p>
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
             <DiagnosticButton id="cta-diagnostico-inicial">Solicitar diagnóstico inicial</DiagnosticButton>
+            <TriageLink id="cta-triage" />
             {QUOTE_FORM_ENABLED && (
               <button
                 id="cta-cotiza-en-linea"
@@ -410,6 +421,12 @@ export function LandingPage() {
               <div>
                 <p className="text-cream-100 font-semibold mb-4">Empresa</p>
                 <div className="space-y-2.5">
+                  <Link
+                    to="/triage"
+                    className="block text-cream-100/70 hover:text-cream-100 transition-colors"
+                  >
+                    Triage empresarial
+                  </Link>
                   <a
                     href="https://wa.me/573102170905"
                     target="_blank"

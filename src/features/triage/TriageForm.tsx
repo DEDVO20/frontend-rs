@@ -127,10 +127,11 @@ export function TriageForm({ triage, save, submit, portal }: Props) {
         </div>
       </>}
 
-      {step === review && (
+      {step === review && <>
         <Review areas={triage.areas} answers={answers} missing={total - answered} submitting={submitting} error={submitError}
           onOpen={code => go(steps.findIndex(s => s.dim.code === code) + 1)} onSubmit={() => void send()} />
-      )}
+        <Button variant="secondary" size="lg" disabled={submitting} onClick={() => go(step - 1)}><ArrowLeft className="w-4 h-4" />Anterior</Button>
+      </>}
     </div>
   )
 }

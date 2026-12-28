@@ -79,7 +79,7 @@ function Detail({ triage }: { triage: TriageDetail }) {
       <div>
         <Badge {...TRIAGE_STATUS[triage.status]} />
         <p className="text-xs text-slate-500 mt-1.5">
-          {triage.is_prospect ? 'Prospecto' : 'Cliente'}{triage.contact_name && ` · ${triage.contact_name}`}{triage.contact_email && ` · ${triage.contact_email}`}
+          {triage.is_prospect ? 'Prospecto' : 'Cliente'}{triage.contact_name && ` · ${triage.contact_name}`}{triage.contact_email && ` · ${triage.contact_email}`}{triage.contact_phone && ` · ${triage.contact_phone}`}
         </p>
         <p className="text-xs text-slate-400">
           {triage.published_at ? `Publicado el ${fmtDate(triage.published_at)}` : triage.submitted_at ? `Respondido el ${fmtDate(triage.submitted_at)}` : `${triage.answered} de ${triage.total} respondidas`}

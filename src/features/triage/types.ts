@@ -45,6 +45,9 @@ export type TriageSummary = {
   is_prospect: boolean
   contact_name: string | null
   contact_email: string | null
+  contact_phone: string | null
+  /** 'web': se registró desde la página pública /triage */
+  source: 'finto' | 'web'
   status: TriageStatus
   answered: number
   total: number

@@ -65,6 +65,7 @@ const TriageDetailPage = lazy(() => import('@/pages/triage/TriageDetailPage').th
 const ClientTriagePage = lazy(() => import('@/pages/client/ClientTriagePage').then(module => ({ default: module.ClientTriagePage })))
 const ClientTriageDetailPage = lazy(() => import('@/pages/client/ClientTriagePage').then(module => ({ default: module.ClientTriageDetailPage })))
 const TriageLinkPage = lazy(() => import('@/pages/public/TriageLinkPage').then(module => ({ default: module.TriageLinkPage })))
+const TriageStartPage = lazy(() => import('@/pages/public/TriageStartPage').then(module => ({ default: module.TriageStartPage })))
 const OnboardingLinkPage = lazy(() => import('@/pages/public/OnboardingLinkPage').then(module => ({ default: module.OnboardingLinkPage })))
 const PayslipsPage = lazy(() => import('@/pages/hr/PayslipsPage').then(module => ({ default: module.PayslipsPage })))
 const TimeOffPage = lazy(() => import('@/pages/hr/TimeOffPage').then(module => ({ default: module.TimeOffPage })))
@@ -167,6 +168,7 @@ const routes = [
   { path: '/invitations/accept',        element: <AcceptInvitationPage /> },
   { path: '/vinculacion/:token',        element: <OnboardingLinkPage /> },
   { path: '/aprobar-vacaciones/:token', element: <VacationApprovalPage /> },
+  { path: '/triage',                    element: <TriageStartPage /> },
   { path: '/triage/:token',             element: <TriageLinkPage /> },
   { path: '/empleo/:slug',              element: <JobPage /> },
   { path: '/reset-password',             element: <ResetPasswordPage /> },

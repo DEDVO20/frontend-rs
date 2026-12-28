@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { useLocation, useParams } from 'react-router-dom'
 import axios from 'axios'
-import { AlertCircle, Loader2 } from 'lucide-react'
+import { AlertCircle, Copy, Loader2 } from 'lucide-react'
+import { toast } from 'sonner'
 import { PublicBrandHeader } from '@/components/layout/PublicBrandHeader'
 import { Button } from '@/components/ui/Button'
 import { TriageForm, TriageSubmitted } from '@/features/triage/TriageForm'
@@ -17,7 +18,25 @@ export function TriageLinkPage() {
   return <Content key={token} token={token} />
 }
 
+/** Aviso para quien acaba de generar su link en /triage. */
+function NewLinkNotice({ emailedTo }: { emailedTo: string | null }) {
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(window.location.href); toast.success('Enlace copiado') } catch { toast.info('Copia la dirección de esta página') }
+  }
+  return (
+    <div role="status" className="flex flex-wrap items-center gap-3 rounded-xl border border-primary-200 bg-primary-50 px-4 py-3 text-sm text-slate-700">
+      <p className="flex-1 min-w-[220px]">
+        <strong>Este es tu enlace personal.</strong> {emailedTo
+          ? <>También lo enviamos a <span className="break-all">{emailedTo}</span> para que puedas continuar después.</>
+          : 'No pudimos enviarlo a tu correo: cópialo para continuar después.'}
+      </p>
+      <Button variant="secondary" size="sm" onClick={() => void copy()}><Copy className="w-4 h-4" />Copiar enlace</Button>
+    </div>
+  )
+}
+
 function Content({ token }: { token: string }) {
+  const created = useLocation().state as { newLink?: boolean; emailedTo?: string | null } | null
   const [triage, setTriage] = useState<PublicTriage | null>(null)
   const [failed, setFailed] = useState<'invalid' | 'network' | null>(null)
   const [attempt, setAttempt] = useState(0)
@@ -58,6 +77,7 @@ function Content({ token }: { token: string }) {
             {failed === 'network' && <Button onClick={() => { setFailed(null); setAttempt(n => n + 1) }}>Reintentar</Button>}
           </div>
         )}
+        {triage?.state === 'open' && created?.newLink && <NewLinkNotice emailedTo={created.emailedTo ?? null} />}
         {triage?.state === 'open' && <TriageForm triage={triage} save={save} submit={submit} />}
         {triage?.state === 'published' && <HealthMap companyName={triage.company_name} date={triage.published_at} map={triage.map}
           getPdf={async () => (await axios.get<Blob>(`${BASE}/${token}/pdf`, { responseType: 'blob' })).data} />}
